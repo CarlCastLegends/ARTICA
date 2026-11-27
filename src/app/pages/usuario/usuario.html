@@ -1,0 +1,167 @@
+<div class="page">
+  <app-page-header titulo="Mi cuenta" descripcion="Tus datos, tus contribuciones al sistema y la configuración de tu cuenta." />
+
+  @if (usuario(); as u) {
+    <div class="row" role="group" aria-label="Secciones de mi cuenta">
+      <button type="button" class="btn btn--ghost" [attr.aria-pressed]="vista() === 'datos'" (click)="abrir('datos')">Mis datos</button>
+      <button type="button" class="btn btn--ghost" [attr.aria-pressed]="vista() === 'contribuciones'" (click)="abrir('contribuciones')">Mis contribuciones</button>
+      <button type="button" class="btn btn--ghost" [attr.aria-pressed]="vista() === 'configuracion'" (click)="abrir('configuracion')">Configuración</button>
+    </div>
+
+    @switch (vista()) {
+      @case ('datos') {
+        <section class="card stack" aria-labelledby="h-datos">
+          <div class="card__head">
+            <h2 id="h-datos">{{ u.nombreCompleto }}</h2>
+            <span class="row">
+              <app-badge [tone]="tonoEstado(u.estado)">Estado: {{ u.estado }}</app-badge>
+              <app-badge [tone]="u.puedeEditar ? 'baja' : 'neutral'">{{ u.puedeEditar ? 'Puede registrar y modificar' : 'Solo consulta' }}</app-badge>
+            </span>
+          </div>
+          <dl class="dl">
+            <div><dt>Usuario</dt><dd>{{ u.nombre }}</dd></div>
+            <div><dt>Rol</dt><dd>{{ rol(u.rol) }}@if (u.esAdmin) { · cuenta principal }</dd></div>
+            <div><dt>Cédula</dt><dd>{{ u.cedula }}</dd></div>
+            <div><dt>Teléfono</dt><dd>{{ u.telefono }}</dd></div>
+            <div><dt>Correo</dt><dd>{{ u.correo }}</dd></div>
+            <div><dt>País</dt><dd>{{ u.pais }}</dd></div>
+            <div><dt>Miembro desde</dt><dd>{{ u.fechaRegistro | date: "d 'de' MMMM 'de' y" }}</dd></div>
+          </dl>
+          @if (!u.puedeEditar) {
+            <p class="notice notice--info">Tu cuenta aún no tiene permiso para registrar o modificar datos. Solicítalo al administrador.</p>
+          }
+        </section>
+      }
+
+      @case ('contribuciones') {
+        <section class="stack" aria-labelledby="h-contrib">
+          <h2 id="h-contrib">Mis contribuciones</h2>
+          @if (cargandoContrib()) { <p class="notice notice--info" role="status">Cargando…</p> }
+          @if (errorContrib()) { <p class="error" role="alert">{{ errorContrib() }}</p> }
+          <div class="grid grid--3">
+            @for (r of resumen(); track r.tipo) {
+              <p class="card stat"><span class="stat__body"><span class="stat__value">{{ r.total }}</span><span class="stat__label">{{ r.plural }}</span></span></p>
+            }
+          </div>
+
+          <div class="grid grid--2">
+            <section class="card stack" aria-labelledby="h-regs">
+              <h3 id="h-regs">Registros asociados a tu cuenta</h3>
+              <ul class="list">
+                @for (r of registros(); track r.tipo + r.id) {
+                  <li class="list__item">
+                    <span class="list__title">{{ r.titulo }}</span>
+                    <span class="meta">{{ r.tipo }}@if (r.fecha) { · {{ r.fecha | date: 'd MMM y, h:mm a' }} }</span>
+                    @if (enlace(r); as e) { <a class="link" [routerLink]="e.ruta" [fragment]="e.fragmento">Ver en el sistema</a> }
+                  </li>
+                } @empty {
+                  <li class="meta">Aún no tienes registros asociados.</li>
+                }
+              </ul>
+            </section>
+            <section class="card stack" aria-labelledby="h-act">
+              <h3 id="h-act">Historial de actividad</h3>
+              <ol class="list">
+                @for (a of actividad(); track a.id) {
+                  <li class="list__item">
+                    <span class="list__title">{{ etiquetaAccion(a.accion) }}</span>
+                    <span class="meta">{{ a.fecha | date: 'd MMM y, h:mm a' }}@if (a.detalle) { · {{ a.detalle }} }</span>
+                  </li>
+                } @empty {
+                  <li class="meta">Sin actividad todavía.</li>
+                }
+              </ol>
+            </section>
+          </div>
+        </section>
+      }
+
+      @case ('configuracion') {
+        <section class="card stack" aria-labelledby="h-perfil">
+          <h2 id="h-perfil">Datos de la cuenta</h2>
+          @if (avisoPerfil()) { <p class="notice" role="status">{{ avisoPerfil() }}</p> }
+          @if (errorPerfil()) { <p class="error" role="alert">{{ errorPerfil() }}</p> }
+          <form [formRoot]="fPerfil" class="form-grid">
+          <div class="field">
+            <label for="p-nombre">Nombre de usuario</label>
+            <input id="p-nombre" class="input" type="text" autocomplete="username" [formField]="fPerfil.nombre" [attr.aria-describedby]="fPerfil.nombre().touched() && fPerfil.nombre().invalid() ? 'er-p-nombre' : null" />
+            @if (fPerfil.nombre().touched() && fPerfil.nombre().invalid()) { <p class="error" id="er-p-nombre">{{ fPerfil.nombre().errors()[0].message }}</p> }
+          </div>
+          <div class="field">
+            <label for="p-completo">Nombre completo</label>
+            <input id="p-completo" class="input" type="text" autocomplete="name" [formField]="fPerfil.nombreCompleto" [attr.aria-describedby]="fPerfil.nombreCompleto().touched() && fPerfil.nombreCompleto().invalid() ? 'er-p-completo' : null" />
+            @if (fPerfil.nombreCompleto().touched() && fPerfil.nombreCompleto().invalid()) { <p class="error" id="er-p-completo">{{ fPerfil.nombreCompleto().errors()[0].message }}</p> }
+          </div>
+          <div class="field">
+            <label for="p-tel">Teléfono</label>
+            <input id="p-tel" class="input" type="tel" autocomplete="tel" [formField]="fPerfil.telefono" [attr.aria-describedby]="fPerfil.telefono().touched() && fPerfil.telefono().invalid() ? 'er-p-tel' : null" />
+            @if (fPerfil.telefono().touched() && fPerfil.telefono().invalid()) { <p class="error" id="er-p-tel">{{ fPerfil.telefono().errors()[0].message }}</p> }
+          </div>
+          <div class="field">
+            <label for="p-correo">Correo electrónico</label>
+            <input id="p-correo" class="input" type="email" autocomplete="email" [formField]="fPerfil.correo" [attr.aria-describedby]="fPerfil.correo().touched() && fPerfil.correo().invalid() ? 'er-p-correo' : null" />
+            @if (fPerfil.correo().touched() && fPerfil.correo().invalid()) { <p class="error" id="er-p-correo">{{ fPerfil.correo().errors()[0].message }}</p> }
+          </div>
+          <div class="field">
+            <label for="p-pais">País</label>
+            <select id="p-pais" class="input" [formField]="fPerfil.pais">
+              @for (p of paises(); track p) { <option [value]="p">{{ p }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="p-actual">Contraseña actual (solo para cambiar correo o teléfono)</label>
+            <input id="p-actual" class="input" type="password" autocomplete="current-password" [formField]="fPerfil.passwordActual" />
+          </div>
+          <div class="full"><button class="btn" type="submit">Guardar cambios</button></div>
+          </form>
+        </section>
+
+        <section class="card stack" aria-labelledby="h-clave">
+          <h2 id="h-clave">Cambiar contraseña</h2>
+          @if (avisoClave()) { <p class="notice" role="status">{{ avisoClave() }}</p> }
+          @if (errorClave()) { <p class="error" role="alert">{{ errorClave() }}</p> }
+          <form [formRoot]="fClave" class="form-grid">
+          <div class="field">
+            <label for="w-actual">Contraseña actual</label>
+            <input id="w-actual" class="input" type="password" autocomplete="current-password" [formField]="fClave.actual" [attr.aria-describedby]="fClave.actual().touched() && fClave.actual().invalid() ? 'er-w-actual' : null" />
+            @if (fClave.actual().touched() && fClave.actual().invalid()) { <p class="error" id="er-w-actual">{{ fClave.actual().errors()[0].message }}</p> }
+          </div>
+          <div class="field">
+            <label for="w-nueva">Contraseña nueva (8 a 20 caracteres, con letra y número)</label>
+            <input id="w-nueva" class="input" type="password" autocomplete="new-password" [formField]="fClave.nueva" [attr.aria-describedby]="fClave.nueva().touched() && fClave.nueva().invalid() ? 'er-w-nueva' : null" />
+            @if (fClave.nueva().touched() && fClave.nueva().invalid()) { <p class="error" id="er-w-nueva">{{ fClave.nueva().errors()[0].message }}</p> }
+          </div>
+          <div class="field">
+            <label for="w-conf">Repetir contraseña nueva</label>
+            <input id="w-conf" class="input" type="password" autocomplete="new-password" [formField]="fClave.confirmar" [attr.aria-describedby]="fClave.confirmar().touched() && fClave.confirmar().invalid() ? 'er-w-conf' : null" />
+            @if (fClave.confirmar().touched() && fClave.confirmar().invalid()) { <p class="error" id="er-w-conf">{{ fClave.confirmar().errors()[0].message }}</p> }
+          </div>
+          <div class="full"><button class="btn" type="submit">Cambiar contraseña</button></div>
+          </form>
+        </section>
+
+        <section class="card stack" aria-labelledby="h-elim">
+          <h2 id="h-elim">Eliminar cuenta</h2>
+          @if (avisoElim()) { <p class="notice" role="status">{{ avisoElim() }}</p> }
+          @if (errorElim()) { <p class="error" role="alert">{{ errorElim() }}</p> }
+          @if (u.esAdmin) {
+            <p class="meta">La cuenta del administrador no puede eliminarse.</p>
+          } @else if (u.eliminacionSolicitada) {
+            <p class="notice notice--info">Ya solicitaste eliminar tu cuenta. El administrador la revisará.</p>
+            <p><button type="button" class="btn btn--ghost" (click)="cancelarEliminacion()">Cancelar la solicitud</button></p>
+          } @else {
+            <p class="meta">La eliminación la autoriza el administrador. Los registros que hiciste se conservan sin tu nombre.</p>
+            <form [formRoot]="fElim" class="stack">
+            <div class="field">
+            <label for="x-pass">Tu contraseña, para confirmar</label>
+            <input id="x-pass" class="input" type="password" autocomplete="current-password" [formField]="fElim.password" [attr.aria-describedby]="fElim.password().touched() && fElim.password().invalid() ? 'er-x-pass' : null" />
+            @if (fElim.password().touched() && fElim.password().invalid()) { <p class="error" id="er-x-pass">{{ fElim.password().errors()[0].message }}</p> }
+          </div>
+              <div><button class="btn btn--peligro" type="submit">Solicitar eliminación de mi cuenta</button></div>
+            </form>
+          }
+        </section>
+      }
+    }
+  }
+</div>

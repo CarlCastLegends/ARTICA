@@ -1,8 +1,9 @@
 import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, PLATFORM_ID, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, PLATFORM_ID, computed, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AuthService } from './core/auth.service';
 import { HumanitarianService } from './core/humanitarian.service';
 import { Icon, IconName } from './shared/icon';
 
@@ -26,7 +27,7 @@ export class App {
   private readonly datos = inject(HumanitarianService);
   protected readonly resumen = this.datos.resumen;
   protected readonly errorApi = this.datos.error;
-  protected readonly menu: readonly ItemMenu[] = [
+  private readonly itemsBase: readonly ItemMenu[] = [
     { ruta: '/', etiqueta: 'Dashboard', icono: 'dashboard' },
     { ruta: '/donar', etiqueta: 'Donar', icono: 'heart' },
     { ruta: '/seguimiento', etiqueta: 'Seguimiento y trazado', icono: 'map' },
@@ -37,7 +38,15 @@ export class App {
     { ruta: '/nosotros', etiqueta: 'Sobre nosotros', icono: 'info' },
   ];
 
+  protected readonly auth = inject(AuthService);
+  protected readonly menu = computed<readonly ItemMenu[]>(() => [
+    ...this.itemsBase,
+    ...(this.auth.autenticado() ? [{ ruta: '/usuario', etiqueta: 'Usuario', icono: 'user' as const }] : []),
+    ...(this.auth.esAdmin() ? [{ ruta: '/administracion', etiqueta: 'Administración', icono: 'shield' as const }] : []),
+  ]);
+
   constructor() {
+    void this.auth.cargar();
     void this.datos.cargarTodo();
     let primera = true;
     this.router.events
@@ -49,7 +58,13 @@ export class App {
       });
   }
 
+  protected async salir(): Promise<void> {
+    await this.auth.logout();
+    await this.router.navigateByUrl('/');
+  }
+
   protected reintentar(): void {
+    void this.auth.cargar();
     void this.datos.cargarTodo();
   }
 

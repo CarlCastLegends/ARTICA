@@ -92,4 +92,58 @@ export interface Catalogos {
   readonly prioridades: readonly string[];
   readonly vehiculos: readonly { id: number; nombre: string; placa: string }[];
   readonly inventario: readonly { id: number; nombre: string; tipo: string; cantidad: number }[];
+  readonly paisesUsuario: readonly string[];
+  readonly roles: readonly string[];
+}
+
+export type EstadoUsuario = 'pendiente' | 'activo' | 'rechazado' | 'suspendido';
+
+export interface Usuario {
+  readonly id: number;
+  readonly nombre: string;
+  readonly nombreCompleto: string;
+  readonly cedula: string;
+  readonly telefono: string;
+  readonly pais: string;
+  readonly rol: string;
+  readonly correo: string;
+  readonly estado: EstadoUsuario;
+  readonly puedeEditar: boolean;
+  readonly esAdmin: boolean;
+  readonly eliminacionSolicitada: boolean;
+  readonly fechaRegistro: string;
+}
+
+export interface UsuarioAdmin extends Usuario {
+  readonly recuperacionPendiente: boolean;
+  readonly contribuciones: number;
+}
+
+export interface RegistroPropio {
+  readonly tipo: 'zona' | 'acopio' | 'persona' | 'despacho' | 'donacion' | 'voluntariado';
+  readonly id: number;
+  readonly titulo: string;
+  readonly fecha: string | null;
+}
+
+export interface Actividad {
+  readonly id: number;
+  readonly accion: string;
+  readonly tabla: string | null;
+  readonly registroId: number | null;
+  readonly detalle: string | null;
+  readonly fecha: string;
+}
+
+export interface DonacionAdmin {
+  readonly id: number;
+  readonly nombre: string;
+  readonly correo: string | null;
+  readonly recursos: readonly string[];
+  readonly dinero: number | null;
+  readonly pais: string | null;
+  readonly estado: string | null;
+  readonly verificacion: 'pendiente' | 'verificada' | 'rechazada';
+  readonly acopio: string | null;
+  readonly usuario: string | null;
 }

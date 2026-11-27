@@ -1,12 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, max, min, pattern, required } from '@angular/forms/signals';
+import { AuthService } from '../../core/auth.service';
 import { HumanitarianService, mensajeError } from '../../core/humanitarian.service';
 import { EstadoPersona } from '../../core/models';
 import { Badge } from '../../shared/badge';
 import { FotoEditable } from '../../shared/foto-editable';
 import { FOTO_VACIA, FotoValor, armarFormData, errorFoto } from '../../shared/foto-util';
 import { PageHeader } from '../../shared/page-header';
+import { PermisoAviso } from '../../shared/permiso-aviso';
 import { PhotoField } from '../../shared/photo-field';
 import { injectFragment } from '../../shared/ui';
 
@@ -22,11 +24,12 @@ const VACIO: ReporteForm = { estado: 'Desaparecida', nombreCompleto: '', edad: n
 
 @Component({
   selector: 'app-personas',
-  imports: [DatePipe, FormField, FormRoot, Badge, PageHeader, PhotoField, FotoEditable],
+  imports: [DatePipe, FormField, FormRoot, Badge, PageHeader, PermisoAviso, PhotoField, FotoEditable],
   templateUrl: './personas.html',
 })
 export class Personas {
   private readonly datos = inject(HumanitarianService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly seleccionada = injectFragment();
   protected readonly filtro = signal<EstadoPersona | ''>('');

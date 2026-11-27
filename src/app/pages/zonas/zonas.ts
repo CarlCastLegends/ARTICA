@@ -2,12 +2,14 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, max, min, pattern, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 import { HumanitarianService, mensajeError } from '../../core/humanitarian.service';
 import { Prioridad } from '../../core/models';
 import { Badge } from '../../shared/badge';
 import { FotoEditable } from '../../shared/foto-editable';
 import { FOTO_VACIA, FotoValor, armarFormData, errorFoto } from '../../shared/foto-util';
 import { PageHeader } from '../../shared/page-header';
+import { PermisoAviso } from '../../shared/permiso-aviso';
 import { PhotoField } from '../../shared/photo-field';
 import { etiquetaPrioridad, injectFragment, toneDePrioridad } from '../../shared/ui';
 
@@ -25,11 +27,12 @@ const VACIO: ZonaForm = { titulo: '', zona: '', prioridad: 'medio', poblacionRie
 
 @Component({
   selector: 'app-zonas',
-  imports: [RouterLink, DatePipe, DecimalPipe, FormField, FormRoot, Badge, PageHeader, PhotoField, FotoEditable],
+  imports: [RouterLink, DatePipe, DecimalPipe, FormField, FormRoot, Badge, PageHeader, PermisoAviso, PhotoField, FotoEditable],
   templateUrl: './zonas.html',
 })
 export class Zonas {
   private readonly datos = inject(HumanitarianService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly seleccionada = injectFragment();
   protected readonly filtroPrioridad = signal<Prioridad | ''>('');

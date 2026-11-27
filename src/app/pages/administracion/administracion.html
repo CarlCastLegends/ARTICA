@@ -1,0 +1,160 @@
+<div class="page">
+  <app-page-header titulo="Administración" descripcion="Exclusivo del administrador: autoriza cuentas, decide quién puede registrar o modificar datos y verifica las donaciones." />
+
+  <div class="row" role="group" aria-label="Secciones de administración">
+    <button type="button" class="btn btn--ghost" [attr.aria-pressed]="vista() === 'usuarios'" (click)="vista.set('usuarios')">
+      Usuarios y permisos @if (pendientes() + solicitudes() > 0) { ({{ pendientes() + solicitudes() }} por atender) }
+    </button>
+    <button type="button" class="btn btn--ghost" [attr.aria-pressed]="vista() === 'donaciones'" (click)="vista.set('donaciones')">
+      Donaciones @if (donacionesPendientes() > 0) { ({{ donacionesPendientes() }} por verificar) }
+    </button>
+  </div>
+
+  @if (aviso()) { <p class="notice" role="status">{{ aviso() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (temporal(); as t) {
+    <p class="notice notice--info" role="status">
+      Contraseña temporal de <strong>{{ t.usuario }}</strong>: <code>{{ t.password }}</code>. Entrégala a la persona por teléfono o correo; solo se muestra ahora.
+    </p>
+  }
+  @if (cargando() && !usuarios().length) { <p class="notice notice--info" role="status">Cargando…</p> }
+
+  @if (vista() === 'usuarios') {
+    <section class="stack" aria-labelledby="h-usuarios">
+      <div class="row row--between">
+        <h2 id="h-usuarios">Usuarios ({{ visibles().length }})</h2>
+        <div class="field">
+          <label for="a-filtro">Mostrar</label>
+          <select id="a-filtro" class="input" (change)="cambiarFiltro($event)">
+            <option value="">Todos</option>
+            <option value="pendiente">Pendientes de autorizar ({{ pendientes() }})</option>
+            <option value="activo">Activos</option>
+            <option value="suspendido">Suspendidos</option>
+            <option value="rechazado">Rechazados</option>
+            <option value="solicitudes">Con solicitudes ({{ solicitudes() }})</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tabla-caja">
+        <table class="tabla">
+          <caption class="sr-only">Usuarios registrados, su estado y permisos</caption>
+          <thead>
+            <tr>
+              <th scope="col">Usuario</th>
+              <th scope="col">Contacto</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Puede editar</th>
+              <th scope="col">Solicitudes</th>
+              <th scope="col">Aportes</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of visibles(); track u.id) {
+              <tr>
+                <th scope="row">
+                  <strong>{{ u.nombre }}</strong>@if (u.esAdmin) { <app-badge tone="info">Admin</app-badge> }<br />
+                  <span class="meta">{{ u.nombreCompleto }} · {{ rol(u.rol) }}<br />{{ u.fechaRegistro | date: 'd MMM y' }}</span>
+                </th>
+                <td><span class="meta">{{ u.correo }}<br />{{ u.telefono }} · {{ u.pais }}<br />{{ u.cedula }}</span></td>
+                <td><app-badge [tone]="tonoEstado(u.estado)">{{ u.estado }}</app-badge></td>
+                <td>
+                  @if (u.esAdmin) {
+                    Siempre
+                  } @else {
+                    <label class="check">
+                      <input type="checkbox" [checked]="u.puedeEditar" [disabled]="ocupado() === u.id" (change)="alternarEdicion(u, $event)" [attr.aria-label]="'Permiso de edición de ' + u.nombre" />
+                      Sí
+                    </label>
+                  }
+                </td>
+                <td>
+                  @if (u.eliminacionSolicitada) { <app-badge tone="alta">Pide eliminar su cuenta</app-badge><br /> }
+                  @if (u.recuperacionPendiente) { <app-badge tone="media">Pide recuperar contraseña</app-badge> }
+                  @if (!u.eliminacionSolicitada && !u.recuperacionPendiente) { <span class="meta">—</span> }
+                </td>
+                <td>{{ u.contribuciones | number }}</td>
+                <td>
+                  @if (!u.esAdmin) {
+                    <div class="acciones">
+                      @if (u.estado === 'pendiente') {
+                        <button type="button" class="btn btn--sm" [disabled]="ocupado() === u.id" (click)="estado(u, 'activo')" [attr.aria-label]="'Aprobar la cuenta de ' + u.nombre">Aprobar</button>
+                        <button type="button" class="btn btn--sm btn--ghost" [disabled]="ocupado() === u.id" (click)="estado(u, 'rechazado')" [attr.aria-label]="'Rechazar la cuenta de ' + u.nombre">Rechazar</button>
+                      } @else if (u.estado === 'activo') {
+                        <button type="button" class="btn btn--sm btn--ghost" [disabled]="ocupado() === u.id" (click)="estado(u, 'suspendido')" [attr.aria-label]="'Suspender la cuenta de ' + u.nombre">Suspender</button>
+                      } @else {
+                        <button type="button" class="btn btn--sm" [disabled]="ocupado() === u.id" (click)="estado(u, 'activo')" [attr.aria-label]="'Reactivar la cuenta de ' + u.nombre">Reactivar</button>
+                      }
+                      <button type="button" class="btn btn--sm btn--ghost" [disabled]="ocupado() === u.id" (click)="claveTemporal(u)" [attr.aria-label]="'Crear contraseña temporal para ' + u.nombre">Contraseña temporal</button>
+                      @if (confirmando() === u.id) {
+                        <button type="button" class="btn btn--sm btn--peligro" (click)="eliminar(u)" [attr.aria-label]="'Confirmar eliminación de ' + u.nombre">Confirmar</button>
+                        <button type="button" class="btn btn--sm btn--ghost" (click)="confirmando.set(null)">Cancelar</button>
+                      } @else {
+                        <button type="button" class="btn btn--sm btn--ghost" (click)="confirmando.set(u.id)" [attr.aria-label]="'Eliminar la cuenta de ' + u.nombre">Eliminar</button>
+                      }
+                    </div>
+                  } @else {
+                    <span class="meta">—</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7">No hay usuarios en esta lista.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else {
+    <section class="stack" aria-labelledby="h-don">
+      <h2 id="h-don">Donaciones registradas ({{ donaciones().length }})</h2>
+      <p class="meta">Solo las donaciones verificadas aparecen en la lista pública de «Donaciones recientes».</p>
+      <div class="tabla-caja">
+        <table class="tabla">
+          <caption class="sr-only">Donaciones y su verificación</caption>
+          <thead>
+            <tr>
+              <th scope="col">Donante</th>
+              <th scope="col">Aporte</th>
+              <th scope="col">Destino</th>
+              <th scope="col">Verificación</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of donaciones(); track d.id) {
+              <tr>
+                <th scope="row">
+                  <strong>{{ d.nombre }}</strong><br />
+                  <span class="meta">{{ d.correo }} · {{ d.pais }}@if (d.usuario) { <br />Cuenta: {{ d.usuario }} }</span>
+                </th>
+                <td>
+                  {{ d.recursos.length ? d.recursos.join(', ') : 'Sin insumos' }}
+                  @if (d.dinero) { <br /><span class="meta">Dinero: {{ d.dinero | number }}</span> }
+                </td>
+                <td>{{ d.acopio ?? '—' }}</td>
+                <td><app-badge [tone]="tonoVerificacion(d.verificacion)">{{ d.verificacion }}</app-badge></td>
+                <td>
+                  <div class="acciones">
+                    @if (d.verificacion !== 'verificada') {
+                      <button type="button" class="btn btn--sm" [disabled]="ocupado() === d.id" (click)="verificar(d, 'verificada')" [attr.aria-label]="'Verificar la donación de ' + d.nombre">Verificar</button>
+                    }
+                    @if (d.verificacion !== 'rechazada') {
+                      <button type="button" class="btn btn--sm btn--ghost" [disabled]="ocupado() === d.id" (click)="verificar(d, 'rechazada')" [attr.aria-label]="'Rechazar la donación de ' + d.nombre">No auténtica</button>
+                    }
+                    @if (d.verificacion !== 'pendiente') {
+                      <button type="button" class="btn btn--sm btn--ghost" [disabled]="ocupado() === d.id" (click)="verificar(d, 'pendiente')" [attr.aria-label]="'Marcar como pendiente la donación de ' + d.nombre">Pendiente</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5">Aún no hay donaciones.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

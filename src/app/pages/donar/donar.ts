@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormField, FormRoot, email, form, min, pattern, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 import { HumanitarianService, mensajeError } from '../../core/humanitarian.service';
 import { Badge } from '../../shared/badge';
 import { PageHeader } from '../../shared/page-header';
@@ -27,6 +28,7 @@ interface VoluntarioForm {
 })
 export class Donar {
   private readonly datos = inject(HumanitarianService);
+  private readonly auth = inject(AuthService);
 
   /** Punto de acopio preseleccionado desde `?acopio=` */
   readonly acopio = input<string>();
@@ -45,7 +47,7 @@ export class Donar {
   protected readonly voluntarioOk = signal<string | null>(null);
 
   private readonly modeloDonacion = linkedSignal<DonacionForm>(() => ({
-    nombre: '', correo: '', dinero: null, pais: 'Venezuela', idAcopio: this.acopio() ?? '',
+    nombre: this.auth.usuario()?.nombreCompleto ?? '', correo: this.auth.usuario()?.correo ?? '', dinero: null, pais: 'Venezuela', idAcopio: this.acopio() ?? '',
   }));
 
   protected readonly f = form(

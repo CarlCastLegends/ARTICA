@@ -2,10 +2,12 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, min, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 import { HumanitarianService, mensajeError } from '../../core/humanitarian.service';
 import { EstadoTransporte } from '../../core/models';
 import { Badge } from '../../shared/badge';
 import { PageHeader } from '../../shared/page-header';
+import { PermisoAviso } from '../../shared/permiso-aviso';
 import { etiquetaPrioridad, injectFragment, toneDePrioridad, toneDeTransporte } from '../../shared/ui';
 
 interface EntregaForm {
@@ -19,11 +21,12 @@ const VACIO: EntregaForm = { idAcopio: '', idAfectado: '', idVehiculo: '', canti
 
 @Component({
   selector: 'app-transporte',
-  imports: [RouterLink, DatePipe, DecimalPipe, FormField, FormRoot, Badge, PageHeader],
+  imports: [RouterLink, DatePipe, DecimalPipe, FormField, FormRoot, Badge, PageHeader, PermisoAviso],
   templateUrl: './transporte.html',
 })
 export class Transporte {
   private readonly datos = inject(HumanitarianService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly seleccionado = injectFragment();
   protected readonly filtro = signal<EstadoTransporte | ''>('');

@@ -134,3 +134,22 @@ code { background: #f1f5f9; padding: 0.05rem 0.3rem; border-radius: 0.3rem; font
 .leaflet-container a.btn { color: #fff; }
 .leaflet-popup-content .btn { color: #fff; }
 .notice--error { background: var(--alta-bg); color: var(--alta-fg); display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+
+/* Cuentas y administración */
+.page--estrecha { max-width: 44rem; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--teal); text-decoration: underline; cursor: pointer; }
+.tabla-caja { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.tabla { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 52rem; }
+.tabla caption { text-align: left; }
+.tabla th, .tabla td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tabla th { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); background: #f8fafc; }
+.tabla tr:last-child td { border-bottom: 0; }
+.acciones { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.btn--sm { padding: 0.35rem 0.7rem; font-size: 0.78rem; border-radius: 0.6rem; }
+.btn--peligro { background: #9f1239; color: #fff; }
+.btn--peligro:hover { background: #7f0f2e; }
+.dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.9rem 1.5rem; margin: 0; }
+.dl dt { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+.dl dd { margin: 0.1rem 0 0; font-weight: 500; overflow-wrap: anywhere; }
+.tabla tbody th { font-size: inherit; font-weight: 400; text-transform: none; color: inherit; background: transparent; }
+.tabla app-badge { margin-left: 0.4rem; }

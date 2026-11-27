@@ -1,12 +1,19 @@
 import { Component } from '@angular/core';
 import { PageHeader } from '../../shared/page-header';
 
-/* Edita estos datos con la información real del equipo antes de publicar. */
-const EQUIPO = [
-  { nombre: 'Nombre del integrante 1', rol: 'Coordinación y logística' },
-  { nombre: 'Nombre del integrante 2', rol: 'Desarrollo del sistema' },
-  { nombre: 'Nombre del integrante 3', rol: 'Datos y trazabilidad' },
-] as const;
+/** Datos del artículo «ARTICA: Articulación y Trazabilidad para la Intervención en Contingencias y Asistencia». */
+const ARTICULO = {
+  titulo: 'ARTICA: Articulación y Trazabilidad para la Intervención en Contingencias y Asistencia',
+  institucion: 'Universidad Dr. José Gregorio Hernández',
+  ciudad: 'Maracaibo, Venezuela',
+  palabrasClave: ['Trazabilidad de donaciones', 'Logística humanitaria', 'Gestión de contingencias', 'Scrum', 'Angular', 'Geolocalización'],
+  autores: [
+    { nombre: 'Carlos Castillo', correo: 'carloscarlos838@ujgh.edu.ve' },
+    { nombre: 'Andrés Eduardo Ferrer León', correo: 'andresferrer573@ujgh.edu.ve' },
+    { nombre: 'Wilson José Gonzalez Villalobos', correo: 'wilsongonzalez230@ujgh.edu.ve' },
+    { nombre: 'Saúl Bermúdez Villasmil', correo: 'saulbermudez638@ujgh.edu.ve' },
+  ],
+} as const;
 
 @Component({
   selector: 'app-nosotros',
@@ -18,36 +25,42 @@ const EQUIPO = [
       <section class="card stack" aria-labelledby="h-prop">
         <h2 id="h-prop">Propósito</h2>
         <p>
-          ARTICA articula la logística, la trazabilidad de donaciones y la gestión distribuida de la ayuda
-          humanitaria ante contingencias y vulnerabilidad social regional en Venezuela. Conecta a donantes,
-          puntos de acopio, transporte y comunidades afectadas en un solo lugar, para que cada aporte se pueda
-          seguir desde que se entrega hasta que llega.
+          ARTICA articula la logística, la trazabilidad de donaciones y la gestión distribuida de la ayuda humanitaria
+          ante contingencias y vulnerabilidad social regional en Venezuela. Conecta a donantes, puntos de acopio,
+          transporte y comunidades afectadas en un solo lugar, para que cada aporte se pueda seguir desde que se
+          entrega hasta que llega.
         </p>
       </section>
 
-      <div class="grid grid--2">
-        <section class="card stack" aria-labelledby="h-equipo">
-          <h2 id="h-equipo">Quiénes lo creamos</h2>
-          <ul class="list">
-            @for (m of equipo; track m.nombre) {
-              <li class="list__item"><span class="list__title">{{ m.nombre }}</span><span class="meta">{{ m.rol }}</span></li>
-            }
-          </ul>
-        </section>
+      <section class="card stack" aria-labelledby="h-art">
+        <h2 id="h-art">El artículo</h2>
+        <p><strong>{{ articulo.titulo }}</strong></p>
+        <p class="meta">{{ articulo.institucion }} · {{ articulo.ciudad }}</p>
+        <ul class="chips" aria-label="Palabras clave">
+          @for (k of articulo.palabrasClave; track k) { <li class="chip">{{ k }}</li> }
+        </ul>
+      </section>
 
-        <section class="card stack" aria-labelledby="h-contacto">
-          <h2 id="h-contacto">Contacto</h2>
-          <ul class="meta-list">
-            <li><strong>Correo:</strong> <a href="mailto:contacto@artica.example">contacto&#64;artica.example</a></li>
-            <li><strong>Teléfono:</strong> 0000-0000000</li>
-            <li><strong>Ubicación:</strong> Zulia, Venezuela</li>
-          </ul>
-          <p class="meta">Datos de ejemplo: reemplázalos por los reales en <code>nosotros.ts</code>.</p>
-        </section>
-      </div>
+      <section class="stack" aria-labelledby="h-equipo">
+        <h2 id="h-equipo">Quiénes lo creamos</h2>
+        <ul class="grid grid--2">
+          @for (a of articulo.autores; track a.correo) {
+            <li class="card stack">
+              <h3>{{ a.nombre }}</h3>
+              <p class="meta">{{ articulo.institucion }}<br />{{ articulo.ciudad }}</p>
+              <p><a class="link" [href]="'mailto:' + a.correo">{{ a.correo }}</a></p>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="card stack" aria-labelledby="h-contacto">
+        <h2 id="h-contacto">Contacto</h2>
+        <p>Escríbenos a cualquiera de los correos institucionales de los autores. Estamos en {{ articulo.ciudad }}.</p>
+      </section>
     </div>
   `,
 })
 export class Nosotros {
-  protected readonly equipo = EQUIPO;
+  protected readonly articulo = ARTICULO;
 }

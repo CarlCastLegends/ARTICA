@@ -9,17 +9,29 @@
         <span class="brand__tag">Logística humanitaria regional · Venezuela</span>
       </span>
     </a>
-    <p class="alert">
-      <span class="alert__dot" aria-hidden="true"></span>
-      {{ resumen().prioridadAlta }} emergencias de prioridad alta
-    </p>
+    <div class="topbar__acciones">
+      <p class="alert">
+        <span class="alert__dot" aria-hidden="true"></span>
+        {{ resumen().prioridadAlta }} emergencias de prioridad alta
+      </p>
+      @if (auth.listo()) {
+        @if (auth.usuario(); as u) {
+          <a class="usuario-chip" routerLink="/usuario" [attr.aria-label]="'Mi cuenta: ' + u.nombre">
+            <app-icon name="user" /> <span>{{ u.nombre }}</span>
+          </a>
+          <button type="button" class="btn btn--ghost" (click)="salir()">Salir</button>
+        } @else {
+          <a class="btn" routerLink="/ingresar">Ingresar</a>
+        }
+      }
+    </div>
   </div>
 </header>
 
 <div class="layout">
   <nav class="nav card" aria-label="Secciones principales">
     <ul>
-      @for (item of menu; track item.ruta) {
+      @for (item of menu(); track item.ruta) {
         <li>
           <a
             [routerLink]="item.ruta"

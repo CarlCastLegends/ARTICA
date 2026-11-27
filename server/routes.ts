@@ -1,6 +1,9 @@
 import express, { NextFunction, Request, Response, Router } from 'express';
 import multer from 'multer';
 import { ErrorHttp, ejecutar, todas, transaccion, una } from './db';
+import { registrarActividad, cargarSesion, requerirEditor } from './auth';
+import { adminRouter, authRouter, usuarioRouter } from './usuarios';
+import { cuerpo, decimal, entero, enumValido, lista, texto, urlHttp, valoresEnum } from './util';
 import { Carpeta, borrarFoto, guardarFoto } from './storage';
 
 /** Tablas con foto: carpeta → tabla, clave primaria y foto por defecto (enlace con fondo gris). */
@@ -23,73 +26,6 @@ const subida = multer({
     else cb(new ErrorHttp(400, 'La foto debe ser .png, .jpg o .jpeg.'));
   },
 });
-
-function texto(valor: unknown, campo: string, opciones: { max?: number; opcional?: boolean } = {}): string | null {
-  const t = typeof valor === 'string' ? valor.trim() : '';
-  if (!t) {
-    if (opciones.opcional) return null;
-    throw new ErrorHttp(400, `Falta el campo «${campo}».`);
-  }
-  if (t.length > (opciones.max ?? 200)) throw new ErrorHttp(400, `«${campo}» es demasiado largo.`);
-  return t;
-}
-
-function urlHttp(valor: unknown, campo: string): string | null {
-  const t = texto(valor, campo, { opcional: true, max: 500 });
-  if (!t) return null;
-  try {
-    const u = new URL(t);
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error();
-    return u.toString();
-  } catch {
-    throw new ErrorHttp(400, `«${campo}» debe ser un enlace http:// o https://.`);
-  }
-}
-
-function entero(valor: unknown, campo: string, min: number, max: number, opcional = false): number | null {
-  if (valor === undefined || valor === null || valor === '') {
-    if (opcional) return null;
-    throw new ErrorHttp(400, `Falta el campo «${campo}».`);
-  }
-  const n = Number(valor);
-  if (!Number.isInteger(n) || n < min || n > max) throw new ErrorHttp(400, `«${campo}» debe ser un entero entre ${min} y ${max}.`);
-  return n;
-}
-
-function decimal(valor: unknown, campo: string, min: number, max: number): number {
-  const n = Number(valor);
-  if (valor === '' || valor === null || valor === undefined || !Number.isFinite(n) || n < min || n > max) {
-    throw new ErrorHttp(400, `«${campo}» debe ser un número entre ${min} y ${max}.`);
-  }
-  return n;
-}
-
-function lista(valor: unknown): unknown[] {
-  if (Array.isArray(valor)) return valor;
-  if (typeof valor === 'string' && valor.trim()) {
-    try {
-      const v: unknown = JSON.parse(valor);
-      return Array.isArray(v) ? v : [];
-    } catch {
-      return valor.split(',').map((s) => s.trim());
-    }
-  }
-  return [];
-}
-
-function cuerpo(req: Request): Record<string, unknown> {
-  return (req.body ?? {}) as Record<string, unknown>;
-}
-
-async function valoresEnum(tipo: string): Promise<string[]> {
-  return (await todas<{ v: string }>(`SELECT unnest(enum_range(NULL::${tipo}))::text AS v`)).map((x) => x.v);
-}
-
-async function enumValido(valor: unknown, tipo: string, campo: string): Promise<string> {
-  const v = texto(valor, campo, { max: 60 }) as string;
-  if (!(await valoresEnum(tipo)).includes(v)) throw new ErrorHttp(400, `Valor no válido para «${campo}».`);
-  return v;
-}
 
 function esImagenReal(buf: Buffer, mime: string): boolean {
   if (mime === 'image/png') return buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
@@ -125,21 +61,28 @@ api.use((_req, res, next) => {
   next();
 });
 
+api.use(cargarSesion);
+api.use('/auth', authRouter);
+api.use('/usuario', usuarioRouter);
+api.use('/admin', adminRouter);
+
 api.get('/health', async (_req, res) => {
   await una('SELECT 1 AS ok');
   res.json({ ok: true });
 });
 
 api.get('/catalogos', async (_req, res) => {
-  const [paises, recursos, capacidades, prioridades, vehiculos, inventario] = await Promise.all([
+  const [paises, recursos, capacidades, prioridades, vehiculos, inventario, paisesUsuario, roles] = await Promise.all([
     valoresEnum('personas.pais_enum'),
     valoresEnum('recursos.recurso_enum'),
     valoresEnum('zona.capacidad_enum'),
     valoresEnum('zona.prioridad_enum'),
     todas('SELECT id_vehiculo AS id, nombre, placa FROM entrega.vehiculo ORDER BY id_vehiculo'),
     todas(`SELECT id_inventario AS id, nombre, tipo::text AS tipo, cantidad::float8 AS cantidad FROM recursos.inventario ORDER BY id_inventario`),
+    valoresEnum('artica.pais_enum'),
+    valoresEnum('artica.rol_enum'),
   ]);
-  res.json({ paises, recursos, capacidades, prioridades, vehiculos, inventario });
+  res.json({ paises, recursos, capacidades, prioridades, vehiculos, inventario, paisesUsuario, roles: roles.filter((r) => r !== 'administrador') });
 });
 
 /* Zonas afectadas */
@@ -153,7 +96,7 @@ api.get('/afectados', async (_req, res) => {
   res.json(await todas(`${SQL_AFECTADOS} ORDER BY a.fecha_reporte DESC, a.id DESC`));
 });
 
-api.post('/afectados', subida.single('foto'), async (req, res) => {
+api.post('/afectados', requerirEditor, subida.single('foto'), async (req, res) => {
   const b = cuerpo(req);
   const titulo = texto(b['titulo'], 'título', { max: 120 });
   const zona = texto(b['zona'], 'zona', { max: 120 }) as string;
@@ -164,11 +107,12 @@ api.post('/afectados', subida.single('foto'), async (req, res) => {
   const magnitud = texto(b['magnitud'], 'magnitud', { opcional: true, max: 80 });
   const foto = (await resolverFoto(req, 'afe')) ?? TABLAS.afe.porDefecto;
   const nuevo = await una<{ id: number }>(
-    `INSERT INTO zona.afectado (titulo, zona, foto, prioridad, poblacion_riesgo, enlace_maps, id_prioridad, tipo_desastre, magnitud)
-     VALUES ($1,$2,$3,$4::zona.prioridad_enum,$5,$6,(SELECT id_prioridad FROM zona.prioridad WHERE nivel = $4::zona.prioridad_enum),$7,$8)
+    `INSERT INTO zona.afectado (titulo, zona, foto, prioridad, poblacion_riesgo, enlace_maps, id_prioridad, tipo_desastre, magnitud, usuario_id)
+     VALUES ($1,$2,$3,$4::zona.prioridad_enum,$5,$6,(SELECT id_prioridad FROM zona.prioridad WHERE nivel = $4::zona.prioridad_enum),$7,$8,$9)
      RETURNING id`,
-    [titulo, zona, foto, prioridad, poblacion, enlace, tipo, magnitud],
+    [titulo, zona, foto, prioridad, poblacion, enlace, tipo, magnitud, req.usuario!.id],
   );
+  await registrarActividad(req, 'crear', 'zona.afectado', nuevo!.id, titulo);
   res.status(201).json(await una(`${SQL_AFECTADOS} WHERE a.id = $1`, [nuevo!.id]));
 });
 
@@ -188,7 +132,7 @@ api.get('/acopios', async (_req, res) => {
   res.json(await todas(`${SQL_ACOPIOS} ORDER BY c.id_acopio`));
 });
 
-api.post('/acopios', subida.single('foto'), async (req, res) => {
+api.post('/acopios', requerirEditor, subida.single('foto'), async (req, res) => {
   const b = cuerpo(req);
   const titulo = texto(b['titulo'], 'título', { max: 120 });
   const zona = texto(b['zona'], 'zona', { max: 120 }) as string;
@@ -199,10 +143,11 @@ api.post('/acopios', subida.single('foto'), async (req, res) => {
   const idInventario = entero(b['idInventario'], 'inventario', 1, 2147483647, true);
   const foto = (await resolverFoto(req, 'aco')) ?? TABLAS.aco.porDefecto;
   const nuevo = await una<{ id: number }>(
-    `INSERT INTO zona.acopio (titulo, zona, foto, recursos_comunes, capacidad, enlace_maps, id_inventario)
-     VALUES ($1,$2,$3,$4::recursos.recurso_enum[],$5::zona.capacidad_enum,$6,$7) RETURNING id_acopio AS id`,
-    [titulo, zona, foto, recursos, capacidad, enlace, idInventario],
+    `INSERT INTO zona.acopio (titulo, zona, foto, recursos_comunes, capacidad, enlace_maps, id_inventario, usuario_id)
+     VALUES ($1,$2,$3,$4::recursos.recurso_enum[],$5::zona.capacidad_enum,$6,$7,$8) RETURNING id_acopio AS id`,
+    [titulo, zona, foto, recursos, capacidad, enlace, idInventario, req.usuario!.id],
   );
+  await registrarActividad(req, 'crear', 'zona.acopio', nuevo!.id, titulo);
   res.status(201).json(await una(`${SQL_ACOPIOS} WHERE c.id_acopio = $1`, [nuevo!.id]));
 });
 
@@ -218,7 +163,7 @@ api.get('/registrados', async (_req, res) => {
   res.json(await todas(`${SQL_REGISTRADOS} ORDER BY r.fecha_reporte DESC, r.id DESC`));
 });
 
-api.post('/registrados', subida.single('foto'), async (req, res) => {
+api.post('/registrados', requerirEditor, subida.single('foto'), async (req, res) => {
   const b = cuerpo(req);
   const nombre = texto(b['nombreCompleto'], 'nombre completo', { max: 120 });
   const cedula = texto(b['cedula'], 'cédula', { max: 20 }) as string;
@@ -228,17 +173,19 @@ api.post('/registrados', subida.single('foto'), async (req, res) => {
   const idZona = entero(b['idZona'], 'zona', 1, 2147483647, true);
   const foto = (await resolverFoto(req, 'reg')) ?? TABLAS.reg.porDefecto;
   const nuevo = await una<{ id: number }>(
-    `INSERT INTO personas.registrados (nombre_completo, cedula, foto, estado_persona, id_zona, edad)
-     VALUES ($1,$2,$3,$4::personas.estado_persona_enum,$5,$6) RETURNING id`,
-    [nombre, cedula.toUpperCase(), foto, estado, idZona, edad],
+    `INSERT INTO personas.registrados (nombre_completo, cedula, foto, estado_persona, id_zona, edad, usuario_id)
+     VALUES ($1,$2,$3,$4::personas.estado_persona_enum,$5,$6,$7) RETURNING id`,
+    [nombre, cedula.toUpperCase(), foto, estado, idZona, edad, req.usuario!.id],
   );
+  await registrarActividad(req, 'crear', 'personas.registrados', nuevo!.id, `${nombre} (${estado})`);
   res.status(201).json(await una(`${SQL_REGISTRADOS} WHERE r.id = $1`, [nuevo!.id]));
 });
 
-api.patch('/registrados/:id/encontrado', async (req, res) => {
+api.patch('/registrados/:id/encontrado', requerirEditor, async (req, res) => {
   const id = entero(req.params['id'], 'id', 1, 2147483647) as number;
   const n = await ejecutar(`UPDATE personas.registrados SET estado_persona = 'encontrado' WHERE id = $1`, [id]);
   if (!n) throw new ErrorHttp(404, 'No existe ese registro.');
+  await registrarActividad(req, 'modificar', 'personas.registrados', id, 'Marcada como encontrada');
   res.json(await una(`${SQL_REGISTRADOS} WHERE r.id = $1`, [id]));
 });
 
@@ -258,7 +205,7 @@ api.get('/entregas', async (_req, res) => {
   res.json(await todas(`${SQL_ENTREGAS} ORDER BY e.fecha_salida DESC, e.id_entrega DESC`));
 });
 
-api.post('/entregas', async (req, res) => {
+api.post('/entregas', requerirEditor, async (req, res) => {
   const b = cuerpo(req);
   const idAcopio = entero(b['idAcopio'], 'zona de acopio', 1, 2147483647) as number;
   const idAfectado = entero(b['idAfectado'], 'zona afectada', 1, 2147483647) as number;
@@ -272,16 +219,17 @@ api.post('/entregas', async (req, res) => {
     const sig = await c.query(`SELECT nextval(pg_get_serial_sequence('entrega.entrega','id_entrega')) AS id`);
     const nuevo = Number(sig.rows[0].id);
     await c.query(
-      `INSERT INTO entrega.entrega (id_entrega, codigo, destino, origen, id_vehiculo, id_acopio, id_afectado, cantidad_objetivo, id_inventario, id_prioridad)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [nuevo, `ENT-${String(nuevo).padStart(3, '0')}`, af.rows[0].zona, ac.rows[0].titulo, idVehiculo, idAcopio, idAfectado, cantidad, inventario, af.rows[0].id_prioridad],
+      `INSERT INTO entrega.entrega (id_entrega, codigo, destino, origen, id_vehiculo, id_acopio, id_afectado, cantidad_objetivo, id_inventario, id_prioridad, usuario_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [nuevo, `ENT-${String(nuevo).padStart(3, '0')}`, af.rows[0].zona, ac.rows[0].titulo, idVehiculo, idAcopio, idAfectado, cantidad, inventario, af.rows[0].id_prioridad, req.usuario!.id],
     );
     return nuevo;
   });
+  await registrarActividad(req, 'crear', 'entrega.entrega', id, `ENT-${String(id).padStart(3, '0')}`);
   res.status(201).json(await una(`${SQL_ENTREGAS} WHERE e.id_entrega = $1`, [id]));
 });
 
-api.patch('/entregas/:id/estado', async (req, res) => {
+api.patch('/entregas/:id/estado', requerirEditor, async (req, res) => {
   const id = entero(req.params['id'], 'id', 1, 2147483647) as number;
   const estado = cuerpo(req)['estado'];
   if (estado !== 'Preparando' && estado !== 'En tránsito' && estado !== 'Entregado') throw new ErrorHttp(400, 'Estado no válido.');
@@ -290,6 +238,7 @@ api.patch('/entregas/:id/estado', async (req, res) => {
     [id, estado],
   );
   if (!n) throw new ErrorHttp(404, 'No existe esa entrega.');
+  await registrarActividad(req, 'modificar', 'entrega.entrega', id, `Estado: ${estado}`);
   res.json(await una(`${SQL_ENTREGAS} WHERE e.id_entrega = $1`, [id]));
 });
 
@@ -301,6 +250,7 @@ api.get('/donadores', async (_req, res) => {
       SELECT d.id, d.nombre, COALESCE(d.recurso_donado::text[], '{}') AS recursos, d.dinero_donado::float8 AS dinero,
              d.pais::text AS pais, d.estado, d.id_acopio_donado AS "idAcopio", c.titulo AS "acopio"
       FROM personas.donador d LEFT JOIN zona.acopio c ON c.id_acopio = d.id_acopio_donado
+      WHERE d.verificacion = 'verificada'
       ORDER BY d.id DESC`),
   );
 });
@@ -317,10 +267,11 @@ api.post('/donadores', async (req, res) => {
   const pais = await enumValido(b['pais'], 'personas.pais_enum', 'país');
   const idAcopio = entero(b['idAcopio'], 'zona de acopio', 1, 2147483647) as number;
   const nuevo = await una<{ id: number }>(
-    `INSERT INTO personas.donador (nombre, correo, recurso_donado, dinero_donado, estado, pais, id_acopio_donado)
-     VALUES ($1,$2,$3::recursos.recurso_enum[],$4,'pendiente',$5::personas.pais_enum,$6) RETURNING id`,
-    [nombre, correo, recursos.length ? recursos : null, dinero, pais, idAcopio],
+    `INSERT INTO personas.donador (nombre, correo, recurso_donado, dinero_donado, estado, pais, id_acopio_donado, usuario_id)
+     VALUES ($1,$2,$3::recursos.recurso_enum[],$4,'pendiente',$5::personas.pais_enum,$6,$7) RETURNING id`,
+    [nombre, correo, recursos.length ? recursos : null, dinero, pais, idAcopio, req.usuario?.id ?? null],
   );
+  await registrarActividad(req, 'donar', 'personas.donador', nuevo!.id, null);
   res.status(201).json({ id: nuevo!.id, codigo: `DON-${String(nuevo!.id).padStart(4, '0')}` });
 });
 
@@ -331,9 +282,10 @@ api.post('/voluntarios', async (req, res) => {
   if (!/^[VvEe]?-?\d{1,2}\.?\d{3}\.?\d{3}$/.test(cedula)) throw new ErrorHttp(400, 'Cédula con formato no válido (ej. V-12.345.678).');
   const idAcopio = entero(b['idAcopio'], 'zona de acopio', 1, 2147483647) as number;
   const nuevo = await una<{ id: number }>(
-    `INSERT INTO zona.voluntario (nombre_completo, cedula, id_acopio) VALUES ($1,$2,$3) RETURNING id_voluntario AS id`,
-    [nombre, cedula.toUpperCase(), idAcopio],
+    `INSERT INTO zona.voluntario (nombre_completo, cedula, id_acopio, usuario_id) VALUES ($1,$2,$3,$4) RETURNING id_voluntario AS id`,
+    [nombre, cedula.toUpperCase(), idAcopio, req.usuario?.id ?? null],
   );
+  await registrarActividad(req, 'inscribirse_voluntario', 'zona.voluntario', nuevo!.id, null);
   res.status(201).json({ id: nuevo!.id });
 });
 
@@ -345,13 +297,14 @@ api.patch('/ubicacion/:tabla/:id', async (req, res) => {
   const id = entero(req.params['id'], 'id', 1, 2147483647) as number;
   const lat = decimal(cuerpo(req)['lat'], 'lat', -90, 90);
   const lng = decimal(cuerpo(req)['lng'], 'lng', -180, 180);
-  const n = await ejecutar(`UPDATE ${t.tabla} SET lat = $2, lng = $3 WHERE ${t.pk} = $1`, [id, lat, lng]);
-  if (!n) throw new ErrorHttp(404, 'No existe ese registro.');
+  // Pública (la dispara el mapa de cualquier visitante), pero solo completa coordenadas vacías: nunca sobrescribe.
+  const n = await ejecutar(`UPDATE ${t.tabla} SET lat = $2, lng = $3 WHERE ${t.pk} = $1 AND lat IS NULL`, [id, lat, lng]);
+  if (!n && !(await una(`SELECT 1 AS ok FROM ${t.tabla} WHERE ${t.pk} = $1`, [id]))) throw new ErrorHttp(404, 'No existe ese registro.');
   res.json({ ok: true });
 });
 
 /* Cambiar la foto de un registro existente (enlace o archivo) */
-api.patch('/foto/:tabla/:id', subida.single('foto'), async (req, res) => {
+api.patch('/foto/:tabla/:id', requerirEditor, subida.single('foto'), async (req, res) => {
   const clave = req.params['tabla'];
   if (clave !== 'reg' && clave !== 'afe' && clave !== 'aco') throw new ErrorHttp(400, 'Tabla no válida.');
   const t = TABLAS[clave];
@@ -365,6 +318,7 @@ api.patch('/foto/:tabla/:id', subida.single('foto'), async (req, res) => {
   }
   await ejecutar(`UPDATE ${t.tabla} SET foto = $2 WHERE ${t.pk} = $1`, [id, nueva]);
   await borrarFoto(anterior.foto, clave);
+  await registrarActividad(req, 'modificar_foto', t.tabla, id, null);
   res.json({ foto: nueva });
 });
 

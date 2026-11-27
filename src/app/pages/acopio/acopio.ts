@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, pattern, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 import { HumanitarianService, mensajeError } from '../../core/humanitarian.service';
 import { Capacidad } from '../../core/models';
 import { Badge } from '../../shared/badge';
@@ -9,6 +10,7 @@ import { FotoEditable } from '../../shared/foto-editable';
 import { FOTO_VACIA, FotoValor, armarFormData, errorFoto } from '../../shared/foto-util';
 import { Nivel } from '../../shared/nivel';
 import { PageHeader } from '../../shared/page-header';
+import { PermisoAviso } from '../../shared/permiso-aviso';
 import { PhotoField } from '../../shared/photo-field';
 import { etiquetaCapacidad, injectFragment, toneDeCapacidad } from '../../shared/ui';
 
@@ -24,11 +26,12 @@ const VACIO: AcopioForm = { titulo: '', zona: '', capacidad: 'intermedio', idInv
 
 @Component({
   selector: 'app-acopio',
-  imports: [RouterLink, DecimalPipe, FormField, FormRoot, Badge, Nivel, PageHeader, PhotoField, FotoEditable],
+  imports: [RouterLink, DecimalPipe, FormField, FormRoot, Badge, Nivel, PageHeader, PermisoAviso, PhotoField, FotoEditable],
   templateUrl: './acopio.html',
 })
 export class Acopio {
   private readonly datos = inject(HumanitarianService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly acopios = this.datos.acopios;
   protected readonly inventario = computed(() => this.datos.catalogos()?.inventario ?? []);

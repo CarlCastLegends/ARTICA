@@ -1,0 +1,143 @@
+<div class="page page--estrecha">
+  <app-page-header titulo="Ingresar" descripcion="Accede con una cuenta autorizada para registrar o modificar información. Consultar el sistema no requiere cuenta." />
+
+  @if (yaIngreso()) {
+    <p class="notice" role="status">Ya iniciaste sesión. <a routerLink="/usuario">Ir a mi cuenta</a></p>
+  } @else {
+    <div class="row" role="group" aria-label="Elegir acción">
+      <button type="button" class="btn btn--ghost" [attr.aria-pressed]="modo() === 'ingresar'" (click)="cambiarModo('ingresar')">Ingresar</button>
+      <button type="button" class="btn btn--ghost" [attr.aria-pressed]="modo() === 'registro'" (click)="cambiarModo('registro')">Crear cuenta</button>
+      <button type="button" class="btn btn--ghost" [attr.aria-pressed]="modo() === 'recuperar'" (click)="cambiarModo('recuperar')">Recuperar contraseña</button>
+    </div>
+
+    @if (aviso()) { <p class="notice" role="status">{{ aviso() }}</p> }
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+    @switch (modo()) {
+      @case ('ingresar') {
+        <section class="card stack" aria-labelledby="h-login">
+          <h2 id="h-login">Iniciar sesión</h2>
+          <form [formRoot]="fLogin" class="stack">
+        <div class="field">
+          <label for="l-nombre">Usuario o correo</label>
+          <input id="l-nombre" class="input" type="text" autocomplete="username" [formField]="fLogin.nombre" [attr.aria-describedby]="fLogin.nombre().touched() && fLogin.nombre().invalid() ? 'er-l-nombre' : null" />
+          @if (fLogin.nombre().touched() && fLogin.nombre().invalid()) { <p class="error" id="er-l-nombre">{{ fLogin.nombre().errors()[0].message }}</p> }
+        </div>
+        <div class="field">
+          <label for="l-pass">Contraseña</label>
+          <input id="l-pass" class="input" type="password" autocomplete="current-password" [formField]="fLogin.password" [attr.aria-describedby]="fLogin.password().touched() && fLogin.password().invalid() ? 'er-l-pass' : null" />
+          @if (fLogin.password().touched() && fLogin.password().invalid()) { <p class="error" id="er-l-pass">{{ fLogin.password().errors()[0].message }}</p> }
+        </div>
+            <div><button class="btn" type="submit">Ingresar</button></div>
+          </form>
+          <p class="meta">
+            ¿Olvidaste tu contraseña? <button type="button" class="link-btn" (click)="cambiarModo('recuperar')">Recupérala</button>.
+            ¿No tienes cuenta? <button type="button" class="link-btn" (click)="cambiarModo('registro')">Regístrate</button>.
+          </p>
+        </section>
+      }
+      @case ('registro') {
+        <section class="card stack" aria-labelledby="h-reg">
+          <h2 id="h-reg">Crear cuenta</h2>
+          <p class="meta">Tu cuenta quedará pendiente hasta que el administrador la autorice. El permiso para registrar o modificar datos se concede aparte.</p>
+          <form [formRoot]="fRegistro" class="form-grid">
+        <div class="field">
+          <label for="g-nombre">Nombre de usuario</label>
+          <input id="g-nombre" class="input" type="text" autocomplete="username" [formField]="fRegistro.nombre" [attr.aria-describedby]="fRegistro.nombre().touched() && fRegistro.nombre().invalid() ? 'er-g-nombre' : null" />
+          @if (fRegistro.nombre().touched() && fRegistro.nombre().invalid()) { <p class="error" id="er-g-nombre">{{ fRegistro.nombre().errors()[0].message }}</p> }
+        </div>
+        <div class="field">
+          <label for="g-completo">Nombre completo</label>
+          <input id="g-completo" class="input" type="text" autocomplete="name" [formField]="fRegistro.nombreCompleto" [attr.aria-describedby]="fRegistro.nombreCompleto().touched() && fRegistro.nombreCompleto().invalid() ? 'er-g-completo' : null" />
+          @if (fRegistro.nombreCompleto().touched() && fRegistro.nombreCompleto().invalid()) { <p class="error" id="er-g-completo">{{ fRegistro.nombreCompleto().errors()[0].message }}</p> }
+        </div>
+        <div class="field">
+          <label for="g-cedula">Cédula de identidad</label>
+          <input id="g-cedula" class="input" type="text" placeholder="V-12345678" [formField]="fRegistro.cedula" [attr.aria-describedby]="fRegistro.cedula().touched() && fRegistro.cedula().invalid() ? 'er-g-cedula' : null" />
+          @if (fRegistro.cedula().touched() && fRegistro.cedula().invalid()) { <p class="error" id="er-g-cedula">{{ fRegistro.cedula().errors()[0].message }}</p> }
+        </div>
+        <div class="field">
+          <label for="g-tel">Teléfono</label>
+          <input id="g-tel" class="input" type="tel" autocomplete="tel" placeholder="+584141234567" [formField]="fRegistro.telefono" [attr.aria-describedby]="fRegistro.telefono().touched() && fRegistro.telefono().invalid() ? 'er-g-tel' : null" />
+          @if (fRegistro.telefono().touched() && fRegistro.telefono().invalid()) { <p class="error" id="er-g-tel">{{ fRegistro.telefono().errors()[0].message }}</p> }
+        </div>
+        <div class="field">
+          <label for="g-correo">Correo electrónico</label>
+          <input id="g-correo" class="input" type="email" autocomplete="email" [formField]="fRegistro.correo" [attr.aria-describedby]="fRegistro.correo().touched() && fRegistro.correo().invalid() ? 'er-g-correo' : null" />
+          @if (fRegistro.correo().touched() && fRegistro.correo().invalid()) { <p class="error" id="er-g-correo">{{ fRegistro.correo().errors()[0].message }}</p> }
+        </div>
+        <div class="field">
+          <label for="g-pais">País</label>
+          <select id="g-pais" class="input" [formField]="fRegistro.pais">
+            @for (p of paises(); track p) { <option [value]="p">{{ p }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="g-rol">Rol</label>
+          <select id="g-rol" class="input" [formField]="fRegistro.rol">
+            @for (r of roles(); track r.valor) { <option [value]="r.valor">{{ r.etiqueta }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="g-pass">Contraseña (8 a 20 caracteres, con letra y número)</label>
+          <input id="g-pass" class="input" type="password" autocomplete="new-password" [formField]="fRegistro.password" [attr.aria-describedby]="fRegistro.password().touched() && fRegistro.password().invalid() ? 'er-g-pass' : null" />
+          @if (fRegistro.password().touched() && fRegistro.password().invalid()) { <p class="error" id="er-g-pass">{{ fRegistro.password().errors()[0].message }}</p> }
+        </div>
+        <div class="field">
+          <label for="g-conf">Repetir contraseña</label>
+          <input id="g-conf" class="input" type="password" autocomplete="new-password" [formField]="fRegistro.confirmar" [attr.aria-describedby]="fRegistro.confirmar().touched() && fRegistro.confirmar().invalid() ? 'er-g-conf' : null" />
+          @if (fRegistro.confirmar().touched() && fRegistro.confirmar().invalid()) { <p class="error" id="er-g-conf">{{ fRegistro.confirmar().errors()[0].message }}</p> }
+        </div>
+            <div class="full"><button class="btn" type="submit">Solicitar cuenta</button></div>
+          </form>
+        </section>
+      }
+      @case ('recuperar') {
+        <section class="card stack" aria-labelledby="h-rec">
+          <h2 id="h-rec">Recuperar contraseña</h2>
+          @if (paso() === 1) {
+            <p class="meta">Indica por dónde quieres recibir un código: el correo o el teléfono registrados en tu cuenta.</p>
+            <form [formRoot]="fContacto" class="stack">
+              <div class="field">
+                <label for="c-canal">Recibir el código por</label>
+                <select id="c-canal" class="input" [formField]="fContacto.canal">
+                  <option value="correo">Correo electrónico</option>
+                  <option value="telefono">Teléfono (SMS)</option>
+                </select>
+              </div>
+              <div class="field">
+          <label for="c-contacto">Correo o teléfono de tu cuenta</label>
+          <input id="c-contacto" class="input" type="text" autocomplete="off" [formField]="fContacto.contacto" [attr.aria-describedby]="fContacto.contacto().touched() && fContacto.contacto().invalid() ? 'er-c-contacto' : null" />
+          @if (fContacto.contacto().touched() && fContacto.contacto().invalid()) { <p class="error" id="er-c-contacto">{{ fContacto.contacto().errors()[0].message }}</p> }
+        </div>
+              <div><button class="btn" type="submit">Enviar código</button></div>
+            </form>
+          } @else {
+            <p class="meta">Escribe el código que recibiste (vence en 15 minutos) y elige una contraseña nueva.</p>
+            <form [formRoot]="fCodigo" class="stack">
+        <div class="field">
+          <label for="k-codigo">Código de 6 dígitos</label>
+          <input id="k-codigo" class="input" type="text" inputmode="numeric" autocomplete="one-time-code" [formField]="fCodigo.codigo" [attr.aria-describedby]="fCodigo.codigo().touched() && fCodigo.codigo().invalid() ? 'er-k-codigo' : null" />
+          @if (fCodigo.codigo().touched() && fCodigo.codigo().invalid()) { <p class="error" id="er-k-codigo">{{ fCodigo.codigo().errors()[0].message }}</p> }
+        </div>
+        <div class="field">
+          <label for="k-pass">Contraseña nueva (8 a 20 caracteres, con letra y número)</label>
+          <input id="k-pass" class="input" type="password" autocomplete="new-password" [formField]="fCodigo.password" [attr.aria-describedby]="fCodigo.password().touched() && fCodigo.password().invalid() ? 'er-k-pass' : null" />
+          @if (fCodigo.password().touched() && fCodigo.password().invalid()) { <p class="error" id="er-k-pass">{{ fCodigo.password().errors()[0].message }}</p> }
+        </div>
+        <div class="field">
+          <label for="k-conf">Repetir contraseña</label>
+          <input id="k-conf" class="input" type="password" autocomplete="new-password" [formField]="fCodigo.confirmar" [attr.aria-describedby]="fCodigo.confirmar().touched() && fCodigo.confirmar().invalid() ? 'er-k-conf' : null" />
+          @if (fCodigo.confirmar().touched() && fCodigo.confirmar().invalid()) { <p class="error" id="er-k-conf">{{ fCodigo.confirmar().errors()[0].message }}</p> }
+        </div>
+              <div class="row">
+                <button class="btn" type="submit">Cambiar contraseña</button>
+                <button type="button" class="btn btn--ghost" (click)="paso.set(1)">Volver</button>
+              </div>
+            </form>
+          }
+        </section>
+      }
+    }
+  }
+</div>

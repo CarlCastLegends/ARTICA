@@ -1,16 +1,19 @@
 <div class="page">
   <app-page-header titulo="Zonas afectadas" descripcion="Zonas con emergencia activa, de la más reciente a la más antigua, con su magnitud, tipo de desastre y prioridad de atención." />
+  <app-permiso-aviso />
 
   <div class="row row--between">
     <p class="meta" role="status">{{ zonas().length }} zonas mostradas</p>
-    <button type="button" class="btn" [attr.aria-expanded]="mostrarForm()" aria-controls="form-zona" (click)="mostrarForm.set(!mostrarForm())">
-      {{ mostrarForm() ? 'Cerrar formulario' : 'Reportar zona afectada' }}
-    </button>
+    @if (auth.puedeEditar()) {
+      <button type="button" class="btn" [attr.aria-expanded]="mostrarForm()" aria-controls="form-zona" (click)="mostrarForm.set(!mostrarForm())">
+        {{ mostrarForm() ? 'Cerrar formulario' : 'Reportar zona afectada' }}
+      </button>
+    }
   </div>
 
   @if (exito()) { <p class="notice" role="status">{{ exito() }}</p> }
 
-  @if (mostrarForm()) {
+  @if (mostrarForm() && auth.puedeEditar()) {
     <section class="card stack" id="form-zona" aria-labelledby="h-form-zona">
       <h2 id="h-form-zona">Reportar zona afectada</h2>
       <form [formRoot]="f" class="form-grid">

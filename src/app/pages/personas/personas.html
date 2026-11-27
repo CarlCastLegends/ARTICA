@@ -1,17 +1,20 @@
 <div class="page">
   <app-page-header titulo="Desaparecidos y encontrados" descripcion="Consulta los reportes de personas desaparecidas o encontradas y registra uno nuevo con sus datos básicos." />
+  <app-permiso-aviso />
 
   <div class="row row--between">
     <p class="meta" role="status">{{ personas().length }} reportes</p>
-    <button type="button" class="btn" [attr.aria-expanded]="mostrarForm()" aria-controls="form-persona" (click)="mostrarForm.set(!mostrarForm())">
-      {{ mostrarForm() ? 'Cerrar formulario' : 'Hacer un reporte' }}
-    </button>
+    @if (auth.puedeEditar()) {
+      <button type="button" class="btn" [attr.aria-expanded]="mostrarForm()" aria-controls="form-persona" (click)="mostrarForm.set(!mostrarForm())">
+        {{ mostrarForm() ? 'Cerrar formulario' : 'Hacer un reporte' }}
+      </button>
+    }
   </div>
 
   @if (exito()) { <p class="notice" role="status">{{ exito() }}</p> }
   @if (errorEnvio() && !mostrarForm()) { <p class="error" role="alert">{{ errorEnvio() }}</p> }
 
-  @if (mostrarForm()) {
+  @if (mostrarForm() && auth.puedeEditar()) {
     <section class="card stack" id="form-persona" aria-labelledby="h-reporte">
       <h2 id="h-reporte">Hacer un reporte</h2>
       <p class="meta">Registra solo datos básicos. No publiques información sensible de otras personas.</p>
@@ -81,7 +84,7 @@
           @if (p.zonaTitulo) { <li><strong>Zona:</strong> {{ p.zonaTitulo }}</li> }
           <li>{{ p.fechaReporte | date: 'd MMM, h:mm a' }}</li>
         </ul>
-        @if (p.estado === 'Desaparecida') {
+        @if (p.estado === 'Desaparecida' && auth.puedeEditar()) {
           <p><button type="button" class="btn btn--ghost" [disabled]="ocupado() === p.id" (click)="encontrada(p.id)">Marcar como encontrada</button></p>
         }
       </li>

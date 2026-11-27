@@ -1,16 +1,19 @@
 <div class="page">
   <app-page-header titulo="Zonas de acopio" descripcion="Lugares, instituciones y ONG que reciben donaciones, con su inventario y disponibilidad." />
+  <app-permiso-aviso />
 
   <div class="row row--between">
     <p class="meta" role="status">{{ acopios().length }} puntos de acopio</p>
-    <button type="button" class="btn" [attr.aria-expanded]="mostrarForm()" aria-controls="form-acopio" (click)="mostrarForm.set(!mostrarForm())">
-      {{ mostrarForm() ? 'Cerrar formulario' : 'Registrar zona de acopio' }}
-    </button>
+    @if (auth.puedeEditar()) {
+      <button type="button" class="btn" [attr.aria-expanded]="mostrarForm()" aria-controls="form-acopio" (click)="mostrarForm.set(!mostrarForm())">
+        {{ mostrarForm() ? 'Cerrar formulario' : 'Registrar zona de acopio' }}
+      </button>
+    }
   </div>
 
   @if (exito()) { <p class="notice" role="status">{{ exito() }}</p> }
 
-  @if (mostrarForm()) {
+  @if (mostrarForm() && auth.puedeEditar()) {
     <section class="card stack" id="form-acopio" aria-labelledby="h-form-acopio">
       <h2 id="h-form-acopio">Registrar zona de acopio</h2>
       <form [formRoot]="f" class="form-grid">

@@ -35,6 +35,10 @@ try {
   await cliente.query(readFileSync(join(carpeta, '02_extensiones.sql'), 'utf8'));
   await cliente.query('COMMIT');
   console.log('✔ Columnas de la aplicación al día (02_extensiones.sql).');
+  await cliente.query('BEGIN');
+  await cliente.query(readFileSync(join(carpeta, '03_usuarios.sql'), 'utf8'));
+  await cliente.query('COMMIT');
+  console.log('✔ Usuarios, sesión y autorización listos (03_usuarios.sql).');
 } catch (e) {
   await cliente.query('ROLLBACK').catch(() => undefined);
   console.error('✘ No se pudo preparar la base de datos:', e.message);

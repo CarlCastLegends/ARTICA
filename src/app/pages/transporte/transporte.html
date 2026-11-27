@@ -1,5 +1,6 @@
 <div class="page">
   <app-page-header titulo="Transporte" descripcion="Historial de despachos hacia las zonas afectadas, del más reciente al más antiguo. Avanza el estado de cada despacho a medida que se mueve." />
+  <app-permiso-aviso />
 
   <div class="row row--between">
     <div class="row" role="group" aria-label="Filtrar por estado">
@@ -8,15 +9,17 @@
         <button type="button" class="btn btn--ghost" [attr.aria-pressed]="filtro() === e" (click)="filtro.set(e)">{{ e }}</button>
       }
     </div>
-    <button type="button" class="btn" [attr.aria-expanded]="mostrarForm()" aria-controls="form-entrega" (click)="mostrarForm.set(!mostrarForm())">
-      {{ mostrarForm() ? 'Cerrar formulario' : 'Crear despacho' }}
-    </button>
+    @if (auth.puedeEditar()) {
+      <button type="button" class="btn" [attr.aria-expanded]="mostrarForm()" aria-controls="form-entrega" (click)="mostrarForm.set(!mostrarForm())">
+        {{ mostrarForm() ? 'Cerrar formulario' : 'Crear despacho' }}
+      </button>
+    }
   </div>
 
   @if (exito()) { <p class="notice" role="status">{{ exito() }}</p> }
   @if (errorEnvio() && !mostrarForm()) { <p class="error" role="alert">{{ errorEnvio() }}</p> }
 
-  @if (mostrarForm()) {
+  @if (mostrarForm() && auth.puedeEditar()) {
     <section class="card stack" id="form-entrega" aria-labelledby="h-form-entrega">
       <h2 id="h-form-entrega">Crear despacho</h2>
       <form [formRoot]="f" class="form-grid">
@@ -88,7 +91,7 @@
         <ol class="steps" aria-label="Progreso del despacho">
           @for (p of estados; track p) { <li [class.done]="alcanzado(e.estado, p)">{{ p }}</li> }
         </ol>
-        @if (siguiente(e.estado); as sig) {
+        @if (auth.puedeEditar() && siguiente(e.estado); as sig) {
           <p><button type="button" class="btn btn--ghost" [disabled]="ocupado() === e.id" (click)="avanzar(e.id, e.estado)">Marcar como «{{ sig }}»</button></p>
         }
       </li>

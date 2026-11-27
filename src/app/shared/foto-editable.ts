@@ -1,4 +1,5 @@
 import { Component, inject, input, signal } from '@angular/core';
+import { AuthService } from '../core/auth.service';
 import { mensajeError, HumanitarianService } from '../core/humanitarian.service';
 import { TablaFoto } from '../core/models';
 import { Foto } from './foto';
@@ -11,7 +12,9 @@ import { PhotoField } from './photo-field';
   imports: [Foto, PhotoField],
   template: `
     <app-foto [src]="foto()" [alt]="alt()" [tabla]="tabla()" />
-    @if (editando()) {
+    @if (!auth.puedeEditar()) {
+      <!-- sin permiso: solo se muestra la foto -->
+    } @else if (editando()) {
       <div class="stack">
         <app-photo-field [(valor)]="nueva" [carpeta]="tabla()" />
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -28,6 +31,7 @@ import { PhotoField } from './photo-field';
 })
 export class FotoEditable {
   private readonly datos = inject(HumanitarianService);
+  protected readonly auth = inject(AuthService);
 
   readonly tabla = input.required<TablaFoto>();
   readonly id = input.required<number>();
