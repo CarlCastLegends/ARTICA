@@ -65,8 +65,8 @@
     <div class="field">
       <label for="f-prio">Prioridad</label>
       <select id="f-prio" class="input" (change)="cambiarPrioridad($event)">
-        <option value="">Todas</option>
-        @for (p of prioridades; track p) { <option [value]="p">{{ etiquetaPrioridad(p) }}</option> }
+        <option value="" [selected]="filtroPrioridad() === ''">Todas</option>
+        @for (p of prioridades; track p) { <option [value]="p" [selected]="filtroPrioridad() === p">{{ etiquetaPrioridad(p) }}</option> }
       </select>
     </div>
     <div class="field">

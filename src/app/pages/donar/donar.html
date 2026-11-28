@@ -1,8 +1,64 @@
 <div class="page">
   <app-page-header titulo="Donar" descripcion="Elige cómo ayudar y dónde entregar tu aporte. Cada donación recibe un código para darle seguimiento." />
 
+  <section class="stack" aria-labelledby="h-formas">
+    <h2 id="h-formas">Formas de ayudar</h2>
+    <ul class="grid grid--3">
+      <li class="card stack sin-hueco">
+        <h3>Insumos</h3>
+        <p class="meta">Agua potable, alimentos no perecederos, ropa, cobijas y colchonetas, higiene personal, primeros auxilios, herramientas y bolsas de basura. Entrégalos en un punto de acopio que reciba ese tipo de insumo.</p>
+        <p class="meta"><strong>Consejo:</strong> prefiere productos sellados y con fecha de vencimiento vigente.</p>
+      </li>
+      <li class="card stack sin-hueco">
+        <h3>Dinero</h3>
+        <p class="meta">Indica un monto en el formulario para registrar tu aporte. Esta plataforma no procesa pagos: tu registro queda pendiente hasta que el administrador lo verifica.</p>
+      </li>
+      <li class="card stack sin-hueco">
+        <h3>Voluntariado</h3>
+        <p class="meta">Clasificación de insumos, apoyo logístico y conducción. Inscríbete más abajo y quedarás asociado al punto de acopio que elijas.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="stack" aria-labelledby="h-pasos">
+    <h2 id="h-pasos">Cómo donar en 4 pasos</h2>
+    <ol class="pasos">
+      <li class="card paso stack">
+        <h3>Elige un punto de acopio</h3>
+        <p class="meta">Revisa qué recibe cada punto y su nivel de existencias: los que tienen menos insumos son los que más lo necesitan.</p>
+      </li>
+      <li class="card paso stack">
+        <h3>Prepara tu aporte</h3>
+        <p class="meta">Reúne solo lo que ese punto recibe y comprueba que los productos estén sellados y en buen estado.</p>
+      </li>
+      <li class="card paso stack">
+        <h3>Regístralo aquí</h3>
+        <p class="meta">Completa el formulario y guarda tu código de seguimiento (por ejemplo, DON-0006).</p>
+      </li>
+      <li class="card paso stack">
+        <h3>Entrega y verificación</h3>
+        <p class="meta">Lleva tu aporte al punto elegido. El administrador verifica el registro y, cuando queda verificado, aparece en «Donaciones recientes».</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="card stack sin-hueco" aria-labelledby="h-nec">
+    <h2 id="h-nec">Lo que más se necesita ahora</h2>
+    @if (necesidades().length) {
+      <p class="meta">Insumos que reciben los {{ acopiosCriticos() }} {{ acopiosCriticos() === 1 ? 'punto' : 'puntos' }} con pocas existencias o sin insumos.</p>
+      <ul class="chips">
+        @for (n of necesidades(); track n.recurso) {
+          <li class="chip">{{ n.recurso }} · {{ n.puntos }} {{ n.puntos === 1 ? 'punto' : 'puntos' }}</li>
+        }
+      </ul>
+    } @else {
+      <p class="meta">Por ahora ningún punto reporta pocas existencias. Aun así, puedes donar para reponer el inventario.</p>
+    }
+  </section>
+
+
   <div class="grid grid--2">
-    <section class="card stack" aria-labelledby="h-form">
+    <section class="card stack sin-hueco" aria-labelledby="h-form">
       <h2 id="h-form">Registrar mi donación</h2>
 
       @if (confirmada(); as c) {
@@ -54,17 +110,34 @@
       </form>
     </section>
 
-    <section class="card stack" aria-labelledby="h-donde">
+    <section class="card stack sin-hueco" aria-labelledby="h-donde">
       <h2 id="h-donde">¿Dónde puedo donar?</h2>
       <ul class="list">
         @for (a of acopios(); track a.id) {
-          <li class="list__item">
+          <li class="list__item acopio" [class.card--target]="acopioElegido() === '' + a.id">
             <span class="row row--between">
               <span class="list__title">{{ a.titulo }}</span>
               <app-badge [tone]="toneCapacidad(a.capacidad)">{{ etiquetaCapacidad(a.capacidad) }}</app-badge>
             </span>
-            <span class="meta">{{ a.zona }}</span>
-            <a class="link" routerLink="/acopio" [fragment]="'aco-' + a.id">Ver zona de acopio</a>
+            <span class="meta">{{ a.zona }}@if (a.responsable) { · Responsable: {{ a.responsable }} }</span>
+            <app-nivel [capacidad]="a.capacidad" />
+            <span class="row">
+              <app-badge [tone]="necesidad(a.capacidad).tono">{{ necesidad(a.capacidad).texto }}</app-badge>
+              @if (acopioElegido() === '' + a.id) { <app-badge tone="baja">Elegido</app-badge> }
+            </span>
+            <span class="meta"><strong>Recibe:</strong></span>
+            <ul class="chips">
+              @for (r of a.recursosComunes; track r) { <li class="chip">{{ r }}</li> } @empty { <li class="meta">Sin recursos indicados</li> }
+            </ul>
+            @if (a.inventarioNombre) {
+              <span class="meta"><strong>Inventario principal:</strong> {{ a.inventarioNombre }}: {{ a.inventarioCantidad ?? 0 | number }}</span>
+            }
+            <span class="row">
+              <button type="button" class="btn btn--sm" [attr.aria-pressed]="acopioElegido() === '' + a.id" (click)="elegirAcopio(a.id)">Elegir este punto</button>
+              <a class="btn btn--sm btn--ghost" routerLink="/seguimiento" [fragment]="'aco-' + a.id">Ver en el mapa</a>
+              <a class="link" routerLink="/acopio" [fragment]="'aco-' + a.id">Ver ficha</a>
+              <a class="link" [href]="a.enlaceMaps" target="_blank" rel="noopener noreferrer">Abrir enlace <span class="sr-only">(se abre en una pestaña nueva)</span></a>
+            </span>
           </li>
         } @empty {
           <li class="meta">Aún no hay puntos de acopio.</li>
@@ -74,7 +147,7 @@
   </div>
 
   <div class="grid grid--2">
-    <section class="card stack" aria-labelledby="h-vol">
+    <section class="card stack sin-hueco" aria-labelledby="h-vol">
       <h2 id="h-vol">Quiero ser voluntario</h2>
       <p class="meta">Clasificación de insumos, apoyo logístico y conducción.</p>
       @if (voluntarioOk()) { <p class="notice" role="status">{{ voluntarioOk() }}</p> }
@@ -106,7 +179,7 @@
       </form>
     </section>
 
-    <section class="card stack" aria-labelledby="h-rec">
+    <section class="card stack sin-hueco" aria-labelledby="h-rec">
       <h2 id="h-rec">Donaciones recientes</h2>
       <ul class="list">
         @for (d of donadores(); track d.id) {

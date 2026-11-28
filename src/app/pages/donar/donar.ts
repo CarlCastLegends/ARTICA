@@ -1,9 +1,12 @@
+import { DecimalPipe, DOCUMENT } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormField, FormRoot, email, form, min, pattern, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { HumanitarianService, mensajeError } from '../../core/humanitarian.service';
-import { Badge } from '../../shared/badge';
+import { Capacidad } from '../../core/models';
+import { Badge, Tone } from '../../shared/badge';
+import { Nivel } from '../../shared/nivel';
 import { PageHeader } from '../../shared/page-header';
 import { etiquetaCapacidad, toneDeCapacidad } from '../../shared/ui';
 
@@ -23,12 +26,25 @@ interface VoluntarioForm {
 
 @Component({
   selector: 'app-donar',
-  imports: [RouterLink, FormField, FormRoot, Badge, PageHeader],
+  imports: [RouterLink, DecimalPipe, FormField, FormRoot, Badge, Nivel, PageHeader],
   templateUrl: './donar.html',
+  styles: `
+    /* Las tarjetas no se estiran: así no queda un hueco bajo el título cuando la columna vecina es más alta. */
+    .sin-hueco { align-content: start; }
+    .pasos { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); counter-reset: paso; }
+    .paso { position: relative; padding-top: 3.4rem; align-content: start; }
+    .paso::before {
+      counter-increment: paso; content: counter(paso); position: absolute; top: 1.1rem; left: 1.25rem;
+      display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+      background: var(--accent, #0b6f73); color: #fff; font-weight: 700;
+    }
+    .acopio { align-content: start; }
+  `,
 })
 export class Donar {
   private readonly datos = inject(HumanitarianService);
   private readonly auth = inject(AuthService);
+  private readonly doc = inject(DOCUMENT);
 
   /** Punto de acopio preseleccionado desde `?acopio=` */
   readonly acopio = input<string>();
@@ -39,6 +55,17 @@ export class Donar {
   protected readonly recursosDisponibles = computed(() => this.datos.catalogos()?.recursos ?? []);
   protected readonly etiquetaCapacidad = etiquetaCapacidad;
   protected readonly toneCapacidad = toneDeCapacidad;
+
+  /** Insumos que reciben los acopios con pocas existencias o sin insumos (lo que más hace falta). */
+  protected readonly acopiosCriticos = computed(() => this.acopios().filter((a) => a.capacidad === 'sin insumos' || a.capacidad === 'pocos').length);
+  protected readonly necesidades = computed(() => {
+    const conteo = new Map<string, number>();
+    for (const a of this.acopios()) {
+      if (a.capacidad !== 'sin insumos' && a.capacidad !== 'pocos') continue;
+      for (const r of a.recursosComunes) conteo.set(r, (conteo.get(r) ?? 0) + 1);
+    }
+    return [...conteo.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([recurso, puntos]) => ({ recurso, puntos }));
+  });
 
   protected readonly recursos = signal<readonly string[]>([]);
   protected readonly errorDonacion = signal<string | null>(null);
@@ -115,6 +142,28 @@ export class Donar {
       },
     },
   );
+
+  /** Punto de acopio elegido en el formulario de donación. */
+  protected readonly acopioElegido = computed(() => this.modeloDonacion().idAcopio);
+
+  protected necesidad(c: Capacidad | null): { texto: string; tono: Tone } {
+    switch (c) {
+      case 'sin insumos': return { texto: 'Necesidad urgente', tono: 'alta' };
+      case 'pocos': return { texto: 'Necesidad alta', tono: 'media' };
+      case 'intermedio': return { texto: 'Necesidad moderada', tono: 'info' };
+      case 'alto': return { texto: 'Existencias altas', tono: 'baja' };
+      default: return { texto: 'Sin dato', tono: 'neutral' };
+    }
+  }
+
+  /** Elige el punto en el formulario y lleva el foco hasta ese campo. */
+  protected elegirAcopio(id: number): void {
+    this.modeloDonacion.update((m) => ({ ...m, idAcopio: String(id) }));
+    const campo = this.doc.getElementById('d-acopio');
+    const reducir = this.doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ?? false;
+    campo?.scrollIntoView({ behavior: reducir ? 'auto' : 'smooth', block: 'center' });
+    campo?.focus({ preventScroll: true });
+  }
 
   protected alternarRecurso(recurso: string, event: Event): void {
     const marcado = (event.target as HTMLInputElement).checked;

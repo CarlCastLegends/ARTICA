@@ -30,3 +30,6 @@
 .topbar__acciones { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; justify-content: flex-end; }
 .usuario-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; border-radius: 999px; background: var(--teal-soft); color: #064e52; font-weight: 600; font-size: 0.85rem; text-decoration: none; max-width: 10rem; }
 .usuario-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+a.alert { text-decoration: none; cursor: pointer; }
+a.alert:hover { text-decoration: underline; filter: brightness(0.97); }

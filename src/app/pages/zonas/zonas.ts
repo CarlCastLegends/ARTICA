@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormField, FormRoot, form, max, min, pattern, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
@@ -35,7 +35,12 @@ export class Zonas {
   protected readonly auth = inject(AuthService);
 
   protected readonly seleccionada = injectFragment();
-  protected readonly filtroPrioridad = signal<Prioridad | ''>('');
+  /** Prioridad preseleccionada desde la URL (`/zonas?prioridad=alto`), p. ej. desde la insignia de emergencias. */
+  readonly prioridad = input<string>();
+  protected readonly filtroPrioridad = linkedSignal<Prioridad | ''>(() => {
+    const p = this.prioridad();
+    return p === 'alto' || p === 'medio' || p === 'bajo' ? p : '';
+  });
   protected readonly filtroTipo = signal('');
   protected readonly prioridades: readonly Prioridad[] = ['alto', 'medio', 'bajo'];
   protected readonly etiquetaPrioridad = etiquetaPrioridad;

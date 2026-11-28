@@ -10,10 +10,10 @@
       </span>
     </a>
     <div class="topbar__acciones">
-      <p class="alert">
+      <a class="alert" routerLink="/zonas" [queryParams]="{ prioridad: 'alto' }" [attr.aria-label]="'Ver las zonas afectadas de prioridad alta (' + resumen().prioridadAlta + ')'">
         <span class="alert__dot" aria-hidden="true"></span>
-        {{ resumen().prioridadAlta }} emergencias de prioridad alta
-      </p>
+        {{ resumen().prioridadAlta }} {{ resumen().prioridadAlta === 1 ? 'emergencia' : 'emergencias' }} de prioridad alta
+      </a>
       @if (auth.listo()) {
         @if (auth.usuario(); as u) {
           <a class="usuario-chip" routerLink="/usuario" [attr.aria-label]="'Mi cuenta: ' + u.nombre">
