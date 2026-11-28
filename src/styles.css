@@ -48,9 +48,13 @@ main:focus { outline: none; }
 .grid--2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 .grid--3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
 .grid--4 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.grid--personas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 20rem)); justify-content: start; align-items: start; }
+.grid--personas > li { padding: 1rem; align-content: start; }
 .stack { display: grid; gap: 0.75rem; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .row--between { justify-content: space-between; }
+.donar-cta { display: flex; justify-content: flex-end; }
+#form-donacion { scroll-margin-top: 6.5rem; }
 
 /* Tarjetas */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.25rem; }
@@ -185,7 +189,22 @@ code { background: #f1f5f9; padding: 0.05rem 0.3rem; border-radius: 0.3rem; font
 :root[data-theme='dark'] .nav a:hover,
 :root[data-theme='dark'] a.list__item:hover { background: var(--sky-soft); }
 :root[data-theme='dark'] .nav a.active { color: #b9f1ed; }
+:root[data-theme='dark'] .layout .nav a {
+  color: #edf4ff;
+}
+:root[data-theme='dark'] .layout .nav a.active {
+  color: #b9f1ed;
+}
+:root[data-theme='dark'] .layout .nav a:hover {
+  color: #ffffff;
+}
 :root[data-theme='dark'] .usuario-chip { color: #b9f1ed; }
+:root[data-theme='dark'] .brand {
+  color: #edf4ff;
+}
+:root[data-theme='dark'] .brand__tag {
+  color: #b7c7dc;
+}
 :root[data-theme='dark'] .btn--ghost { background: #293a50; color: #e5efff; }
 :root[data-theme='dark'] .btn--ghost:hover { background: #354a63; }
 :root[data-theme='dark'] .input { color: var(--ink); background: #1b2d43; border-color: var(--line); }

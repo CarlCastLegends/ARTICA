@@ -70,7 +70,7 @@
     </div>
   </div>
 
-  <ul class="grid grid--3">
+  <ul class="grid grid--personas">
     @for (p of personas(); track p.id) {
       <li class="card stack" [id]="'reg-' + p.id" [class.card--target]="seleccionada() === 'reg-' + p.id">
         <app-foto-editable tabla="reg" [id]="p.id" [foto]="p.foto" [alt]="'Foto de ' + p.nombreCompleto" />

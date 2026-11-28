@@ -1,6 +1,10 @@
 <div class="page">
   <app-page-header titulo="Donar" descripcion="Elige cómo ayudar y dónde entregar tu aporte. Cada donación recibe un código para darle seguimiento." />
 
+  <div class="donar-cta">
+    <a class="btn" href="#form-donacion">Registrar donación</a>
+  </div>
+
   <section class="stack" aria-labelledby="h-formas">
     <h2 id="h-formas">Formas de ayudar</h2>
     <ul class="grid grid--3">
@@ -58,7 +62,7 @@
 
 
   <div class="grid grid--2">
-    <section class="card stack sin-hueco" aria-labelledby="h-form">
+    <section class="card stack sin-hueco" id="form-donacion" aria-labelledby="h-form">
       <h2 id="h-form">Registrar mi donación</h2>
 
       @if (confirmada(); as c) {

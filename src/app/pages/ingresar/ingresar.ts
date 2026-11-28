@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormField, FormRoot, email, form, maxLength, minLength, pattern, required } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { HumanitarianService, mensajeError } from '../../core/humanitarian.service';
 import { PageHeader } from '../../shared/page-header';
@@ -30,12 +30,13 @@ export class Ingresar {
   private readonly auth = inject(AuthService);
   private readonly datos = inject(HumanitarianService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   /** Ruta a la que volver tras ingresar (?volver=/zonas). */
   readonly volver = input<string>();
 
   protected readonly yaIngreso = this.auth.autenticado;
-  protected readonly modo = signal<Modo>('ingresar');
+  protected readonly modo = signal<Modo>(this.route.snapshot.queryParamMap.get('modo') === 'registro' ? 'registro' : 'ingresar');
   protected readonly aviso = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly paises = computed(() => this.datos.catalogos()?.paisesUsuario ?? []);

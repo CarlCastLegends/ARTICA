@@ -11,6 +11,7 @@ import { AuthService } from '../core/auth.service';
       <p class="notice notice--info" role="note">
         @if (!auth.autenticado()) {
           Para registrar o modificar datos <a routerLink="/ingresar">inicia sesión</a> con una cuenta autorizada.
+          Si quieres contribuir agregando datos, <a routerLink="/ingresar" [queryParams]="{ modo: 'registro' }">solicita una cuenta como voluntario</a>.
         } @else {
           Tu cuenta aún no tiene permiso para registrar o modificar datos. Solicítalo al administrador.
         }
