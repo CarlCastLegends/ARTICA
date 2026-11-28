@@ -92,8 +92,8 @@ authRouter.post('/registro', async (req, res) => {
      VALUES ($1,$2,$3,$4,$5::artica.pais_enum,$6::artica.rol_enum,crypt($7, gen_salt('bf', 10)),$8) RETURNING id`,
     [nombre, nombreCompleto, cedula, telefono, pais, rol, clave, correo],
   );
-  await ejecutar('INSERT INTO artica.actividad (usuario_id, accion, detalle) VALUES ($1,$2,$3)', [nuevo!.id, 'registro', 'Cuenta creada, pendiente de autorización']);
-  res.status(201).json({ mensaje: 'Cuenta creada. Quedará pendiente hasta que el administrador la autorice; podrás ingresar cuando sea aprobada.' });
+  await ejecutar('INSERT INTO artica.actividad (usuario_id, accion, detalle) VALUES ($1,$2,$3)', [nuevo!.id, 'registro', 'Cuenta creada; acceso habilitado para pruebas. El permiso de edición se gestiona por separado.']);
+  res.status(201).json({ mensaje: 'Cuenta creada correctamente. Ya puedes iniciar sesión. Para registrar o modificar información, el administrador debe concederte el permiso de edición.' });
 });
 
 authRouter.post('/login', async (req, res) => {
@@ -112,7 +112,7 @@ authRouter.post('/login', async (req, res) => {
   const r = await comprobarClave(u.id, clave);
   if (r === 'bloqueada') throw new ErrorHttp(429, 'Demasiados intentos fallidos. Inténtalo de nuevo en unos minutos.');
   if (r !== 'ok') throw new ErrorHttp(401, 'Usuario o contraseña incorrectos.');
-  if (u.estado === 'pendiente') throw new ErrorHttp(403, 'Tu cuenta aún está pendiente de autorización por el administrador.');
+  // Las cuentas pendientes pueden ingresar durante las pruebas; editar sigue sujeto a puede_editar.
   if (u.estado === 'rechazado') throw new ErrorHttp(403, 'Tu solicitud de cuenta fue rechazada. Contacta al administrador.');
   if (u.estado === 'suspendido') throw new ErrorHttp(403, 'Tu cuenta está suspendida. Contacta al administrador.');
   await emitirSesion(req, res, u.id);
@@ -147,7 +147,7 @@ authRouter.post('/recuperar', async (req, res) => {
   const b = cuerpo(req);
   const canal = b['canal'] === 'telefono' ? 'telefono' : b['canal'] === 'correo' ? 'correo' : null;
   const u = await buscarPorContacto(canal, b['contacto']);
-  if (u && (u.estado === 'activo' || u.estado === 'suspendido')) {
+  if (u && (u.estado === 'activo' || u.estado === 'pendiente' || u.estado === 'suspendido')) {
     const recientes = await una<{ n: number }>(
       `SELECT count(*)::int AS n FROM artica.recuperacion WHERE usuario_id = $1 AND creado > now() - interval '1 hour'`,
       [u.id],

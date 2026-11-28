@@ -42,13 +42,37 @@ export function aPublico(f: Record<string, unknown>): UsuarioPublico {
 
 /* ---------- Firma de la sesión (HMAC-SHA256) ---------- */
 
+let avisoSecretoDerivadoMostrado = false;
+
 function secreto(): string {
-  const s = process.env['AUTH_SECRET'];
-  if (s && s.length >= 16) return s;
-  if (process.env['VERCEL'] || process.env['NODE_ENV'] === 'production') {
-    throw new ErrorHttp(503, 'Falta la variable AUTH_SECRET (mínimo 16 caracteres) para firmar las sesiones.');
+  const configurado = process.env['AUTH_SECRET']?.trim();
+
+  // Si se configura AUTH_SECRET, siempre se prefiere y se valida estrictamente.
+  // Una variable vacía equivale a no configurarla y activa el respaldo seguro.
+  if (configurado) {
+    if (configurado.length >= 16) return configurado;
+    throw new ErrorHttp(503, 'La variable AUTH_SECRET debe tener al menos 16 caracteres.');
   }
-  return 'artica-solo-desarrollo-define-AUTH_SECRET-en-produccion';
+
+  // Para facilitar pruebas en Vercel, deriva una clave estable de la cadena privada
+  // de PostgreSQL. No se usa una clave fija/publicada y todas las instancias de
+  // funciones comparten la misma clave mientras DATABASE_URL no cambie.
+  const conexionDb = process.env['DATABASE_URL'] ?? process.env['POSTGRES_URL'];
+  if (conexionDb && conexionDb.length >= 16) {
+    if (!avisoSecretoDerivadoMostrado) {
+      console.warn('[ARTICA] AUTH_SECRET no está configurada; se deriva una clave de sesión de la conexión privada de PostgreSQL. Para producción, configura AUTH_SECRET explícitamente.');
+      avisoSecretoDerivadoMostrado = true;
+    }
+    return createHash('sha256').update('ARTICA_SESSION_SECRET_V1\0').update(conexionDb).digest('hex');
+  }
+
+  // En desarrollo local se permite una clave de prueba. En producción no se
+  // inicia una sesión si tampoco existe una conexión de base de datos disponible.
+  if (!process.env['VERCEL'] && process.env['NODE_ENV'] !== 'production') {
+    return 'artica-solo-desarrollo-define-AUTH_SECRET-en-produccion';
+  }
+
+  throw new ErrorHttp(503, 'No se puede firmar la sesión: configura AUTH_SECRET o DATABASE_URL en el entorno del servidor.');
 }
 
 const b64 = (t: string | Buffer): string => Buffer.from(t).toString('base64url');
@@ -106,7 +130,9 @@ export async function cargarSesion(req: Request, _res: Response, next: NextFunct
     const p = token ? leerToken(token) : null;
     if (p) {
       const f = await una(`SELECT ${COLS_USUARIO}, substr(md5(password), 1, 10) AS v FROM artica.usuario WHERE id = $1`, [p.u]);
-      if (f && f['v'] === p.v && f['estado'] === 'activo') req.usuario = aPublico(f);
+      // En pruebas, las cuentas nuevas quedan en estado pendiente pero pueden iniciar sesión.
+      // El permiso para modificar datos sigue controlado por puedeEditar.
+      if (f && f['v'] === p.v && (f['estado'] === 'activo' || f['estado'] === 'pendiente')) req.usuario = aPublico(f);
     }
     next();
   } catch (e) {
@@ -119,7 +145,7 @@ export function requerirSesion(req: Request, _res: Response, next: NextFunction)
 }
 
 export function requerirEditor(req: Request, _res: Response, next: NextFunction): void {
-  if (!req.usuario) return next(new ErrorHttp(401, 'Inicia sesión con una cuenta autorizada para registrar o modificar datos.'));
+  if (!req.usuario) return next(new ErrorHttp(401, 'Inicia sesión para continuar. El permiso para registrar o modificar datos se concede por separado.'));
   if (!req.usuario.puedeEditar) {
     return next(new ErrorHttp(403, 'Tu cuenta no tiene permiso para registrar o modificar datos. Solicítalo al administrador.'));
   }
