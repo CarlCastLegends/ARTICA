@@ -66,34 +66,45 @@
 
   <ol class="stack">
     @for (e of entregas(); track e.id) {
-      <li class="card" [id]="'ent-' + e.id" [class.card--target]="seleccionado() === 'ent-' + e.id">
-        <div class="card__head">
-          <div>
-            <h2>{{ e.codigo }} · {{ e.cantidad | number }} unidades</h2>
-            <p class="meta">{{ e.origen }} → {{ e.destino }}</p>
-          </div>
-          <span class="row">
-            @if (e.prioridad) { <app-badge [tone]="tonePrioridad(e.prioridad)">Prioridad {{ etiquetaPrioridad(e.prioridad) }}</app-badge> }
-            <app-badge [tone]="toneEstado(e.estado)">{{ e.estado }}</app-badge>
-          </span>
-        </div>
-        <ul class="meta-list">
-          <li><strong>Origen:</strong> <a routerLink="/acopio" [fragment]="'aco-' + e.idAcopio">{{ e.origen }}</a></li>
-          @if (e.idAfectado) { <li><strong>Destino:</strong> <a routerLink="/zonas" [fragment]="'afe-' + e.idAfectado">{{ e.destino }}</a></li> }
-          <li><strong>Vehículo:</strong> {{ e.vehiculo ?? 'Sin asignar' }}@if (e.placa) { ({{ e.placa }}) }</li>
-          @if (e.conductor) { <li><strong>Conductor (CI):</strong> {{ e.conductor }}</li> }
-          <li><strong>Salida:</strong> {{ e.fechaSalida | date: 'd MMM, h:mm a' }}</li>
-          @if (e.fechaLlegada) { <li><strong>Llegada:</strong> {{ e.fechaLlegada | date: 'd MMM, h:mm a' }}</li> }
-        </ul>
-        @if (e.carga.length) {
-          <ul class="chips"> @for (c of e.carga; track c.nombre) { <li class="chip">{{ c.nombre }}</li> } </ul>
-        }
-        <ol class="steps" aria-label="Progreso del despacho">
-          @for (p of estados; track p) { <li [class.done]="alcanzado(e.estado, p)">{{ p }}</li> }
-        </ol>
-        @if (auth.puedeEditar() && siguiente(e.estado); as sig) {
-          <p><button type="button" class="btn btn--ghost" [disabled]="ocupado() === e.id" (click)="avanzar(e.id, e.estado)">Marcar como «{{ sig }}»</button></p>
-        }
+      <li>
+        <article class="card transport-card" [id]="'ent-' + e.id" [class.card--target]="seleccionado() === 'ent-' + e.id">
+          <a
+            class="transport-card__link"
+            routerLink="/seguimiento"
+            [fragment]="'ent-' + e.id"
+            [attr.aria-label]="'Ver seguimiento y trazado del despacho ' + e.codigo + ', desde ' + e.origen + ' hasta ' + e.destino"
+            title="Ver seguimiento y trazado de esta ruta"
+          >
+            <div class="card__head">
+              <div>
+                <h2>{{ e.codigo }} · {{ e.cantidad | number }} unidades</h2>
+                <p class="meta">{{ e.origen }} → {{ e.destino }}</p>
+              </div>
+              <span class="row">
+                @if (e.prioridad) { <app-badge [tone]="tonePrioridad(e.prioridad)">Prioridad {{ etiquetaPrioridad(e.prioridad) }}</app-badge> }
+                <app-badge [tone]="toneEstado(e.estado)">{{ e.estado }}</app-badge>
+              </span>
+            </div>
+            <ul class="meta-list">
+              <li><strong>Origen:</strong> {{ e.origen }}</li>
+              @if (e.idAfectado) { <li><strong>Destino:</strong> {{ e.destino }}</li> }
+              <li><strong>Vehículo:</strong> {{ e.vehiculo ?? 'Sin asignar' }}@if (e.placa) { ({{ e.placa }}) }</li>
+              @if (e.conductor) { <li><strong>Conductor (CI):</strong> {{ e.conductor }}</li> }
+              <li><strong>Salida:</strong> {{ e.fechaSalida | date: 'd MMM, h:mm a' }}</li>
+              @if (e.fechaLlegada) { <li><strong>Llegada:</strong> {{ e.fechaLlegada | date: 'd MMM, h:mm a' }}</li> }
+            </ul>
+            @if (e.carga.length) {
+              <ul class="chips"> @for (c of e.carga; track c.nombre) { <li class="chip">{{ c.nombre }}</li> } </ul>
+            }
+            <ol class="steps" aria-label="Progreso del despacho">
+              @for (p of estados; track p) { <li [class.done]="alcanzado(e.estado, p)">{{ p }}</li> }
+            </ol>
+            <span class="transport-card__hint">Ver seguimiento y trazado <span aria-hidden="true">→</span></span>
+          </a>
+          @if (auth.puedeEditar() && siguiente(e.estado); as sig) {
+            <p class="transport-card__action"><button type="button" class="btn btn--ghost" [disabled]="ocupado() === e.id" (click)="avanzar(e.id, e.estado)">Marcar como «{{ sig }}»</button></p>
+          }
+        </article>
       </li>
     } @empty {
       <li class="notice notice--info">No hay despachos con ese estado.</li>

@@ -1,5 +1,5 @@
-import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
-import { Component, ElementRef, PLATFORM_ID, computed, inject, viewChild } from '@angular/core';
+import { DOCUMENT, NgOptimizedImage, isPlatformBrowser } from '@angular/common';
+import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -22,6 +22,8 @@ interface ItemMenu {
 export class App {
   private readonly router = inject(Router);
   private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly documento = inject(DOCUMENT);
+  protected readonly tema = signal<'light' | 'dark'>(this.leerTema());
   private readonly principal = viewChild.required<ElementRef<HTMLElement>>('principal');
 
   private readonly datos = inject(HumanitarianService);
@@ -46,6 +48,17 @@ export class App {
   ]);
 
   constructor() {
+    effect(() => {
+      const tema = this.tema();
+      if (!this.esNavegador) return;
+      this.documento.documentElement.dataset['theme'] = tema;
+      try {
+        window.localStorage.setItem('artica-theme', tema);
+      } catch {
+        // El tema sigue funcionando durante esta sesión aunque el navegador bloquee el almacenamiento.
+      }
+    });
+
     void this.auth.cargar();
     void this.datos.cargarTodo();
     let primera = true;
@@ -56,6 +69,19 @@ export class App {
         if (primera) { primera = false; return; }
         if (this.esNavegador) this.principal().nativeElement.focus({ preventScroll: true });
       });
+  }
+
+  private leerTema(): 'light' | 'dark' {
+    if (!this.esNavegador) return 'light';
+    try {
+      return window.localStorage.getItem('artica-theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  }
+
+  protected alternarTema(): void {
+    this.tema.update((actual) => actual === 'dark' ? 'light' : 'dark');
   }
 
   protected async salir(): Promise<void> {

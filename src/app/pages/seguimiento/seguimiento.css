@@ -6,3 +6,7 @@
 .dot--aco { background: var(--navy); }
 .dot--ent { background: #92400e; }
 .leyenda { max-height: 32rem; overflow-y: auto; margin-top: 0.75rem; }
+
+.mapa-layout > .card { min-width: 0; }
+.mapa-layout > .card h2 { margin-bottom: 0.75rem; }
+:host ::ng-deep .leaflet-tooltip { border: 1px solid var(--line); border-radius: 0.5rem; font: inherit; box-shadow: var(--shadow); }

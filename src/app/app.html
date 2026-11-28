@@ -24,6 +24,16 @@
           <a class="btn" routerLink="/ingresar">Ingresar</a>
         }
       }
+      <button
+        type="button"
+        class="theme-toggle"
+        (click)="alternarTema()"
+        [attr.aria-label]="tema() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
+        [attr.title]="tema() === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
+      >
+        <app-icon [name]="tema() === 'dark' ? 'sun' : 'moon'" />
+        <span class="sr-only">{{ tema() === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro' }}</span>
+      </button>
     </div>
   </div>
 </header>

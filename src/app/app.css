@@ -33,3 +33,26 @@
 
 a.alert { text-decoration: none; cursor: pointer; }
 a.alert:hover { text-decoration: underline; filter: brightness(0.97); }
+
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface);
+  color: var(--navy-dark);
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+.theme-toggle:hover { background: var(--sky-soft); border-color: var(--teal); }
+.theme-toggle:active { transform: scale(0.96); }
+.theme-toggle app-icon { width: 1.25rem; height: 1.25rem; }
+
+:root[data-theme='dark'] .nav a { color: #d4deeb; }
+:root[data-theme='dark'] .nav a:hover { background: var(--sky-soft); }
+:root[data-theme='dark'] .nav a.active { color: #b9f1ed; }
+:root[data-theme='dark'] .usuario-chip { color: #b9f1ed; }

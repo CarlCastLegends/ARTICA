@@ -153,3 +153,66 @@ code { background: #f1f5f9; padding: 0.05rem 0.3rem; border-radius: 0.3rem; font
 .dl dd { margin: 0.1rem 0 0; font-weight: 500; overflow-wrap: anywhere; }
 .tabla tbody th { font-size: inherit; font-weight: 400; text-transform: none; color: inherit; background: transparent; }
 .tabla app-badge { margin-left: 0.4rem; }
+
+
+/* Tema oscuro: se activa desde el control del encabezado y persiste entre visitas. */
+:root[data-theme='dark'] {
+  --navy: #9bc7ff;
+  --navy-dark: #e5efff;
+  --teal: #61cfca;
+  --teal-soft: #173d43;
+  --sky-soft: #1c344b;
+  --ink: #e7edf6;
+  --muted: #a9b8cc;
+  --line: #30445d;
+  --surface: #14243a;
+  --page: #0b1627;
+  --alta-bg: #482331; --alta-fg: #ffb8c8;
+  --media-bg: #493719; --media-fg: #ffdb9b;
+  --baja-bg: #183c2d; --baja-fg: #a8f0c6;
+  --info-bg: #1b3554; --info-fg: #c2dcff;
+  --neutral-bg: #293a50; --neutral-fg: #d4deeb;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.24), 0 5px 16px rgb(0 0 0 / 0.2);
+  color-scheme: dark;
+}
+
+:root[data-theme='dark'] body { background: var(--page); color: var(--ink); }
+:root[data-theme='dark'] h1,
+:root[data-theme='dark'] h2,
+:root[data-theme='dark'] h3,
+:root[data-theme='dark'] .list__title { color: var(--navy-dark); }
+:root[data-theme='dark'] .nav a { color: #d4deeb; }
+:root[data-theme='dark'] .nav a:hover,
+:root[data-theme='dark'] a.list__item:hover { background: var(--sky-soft); }
+:root[data-theme='dark'] .nav a.active { color: #b9f1ed; }
+:root[data-theme='dark'] .usuario-chip { color: #b9f1ed; }
+:root[data-theme='dark'] .btn--ghost { background: #293a50; color: #e5efff; }
+:root[data-theme='dark'] .btn--ghost:hover { background: #354a63; }
+:root[data-theme='dark'] .input { color: var(--ink); background: #1b2d43; border-color: var(--line); }
+:root[data-theme='dark'] .input:focus-visible { background: #20364f; }
+:root[data-theme='dark'] .field label,
+:root[data-theme='dark'] .label,
+:root[data-theme='dark'] .checks legend { color: #d3deeb; }
+:root[data-theme='dark'] .tabla th { background: #1b2d43; color: var(--muted); }
+:root[data-theme='dark'] .tabla tr:last-child td { border-color: var(--line); }
+:root[data-theme='dark'] code { background: #293a50; color: #e5efff; }
+:root[data-theme='dark'] .photo__prev { background: #293a50; }
+:root[data-theme='dark'] .theme-toggle { background: #1b2d43; color: #ffdb9b; border-color: var(--line); }
+:root[data-theme='dark'] .theme-toggle:hover { background: #263b54; }
+:root[data-theme='dark'] .transport-card__link { color: inherit; }
+:root[data-theme='dark'] .btn:not(.btn--ghost) { background: #1d5683; color: #f7fbff; }
+:root[data-theme='dark'] .btn:not(.btn--ghost):hover { background: #246b8e; }
+:root[data-theme='dark'] .hero { background: linear-gradient(120deg, #153c68 0%, #0b555b 100%); }
+:root[data-theme='dark'] .chip { color: #b9f1ed; }
+:root[data-theme='dark'] .transport-card__hint { color: #7fe0d9; }
+
+
+/* Tarjetas de transporte enlazadas al mapa de seguimiento. */
+.transport-card { display: grid; gap: 0.7rem; transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
+.transport-card:hover { border-color: var(--teal); box-shadow: 0 5px 18px rgb(15 23 42 / 0.09); transform: translateY(-1px); }
+.transport-card__link { display: grid; gap: 0.7rem; color: inherit; text-decoration: none; border-radius: 0.5rem; }
+.transport-card__link:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
+.transport-card__link:hover h2 { color: var(--teal); text-decoration: underline; text-underline-offset: 0.15em; }
+.transport-card__hint { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--teal); font-size: 0.8rem; font-weight: 700; }
+.transport-card__action { padding-top: 0.65rem; border-top: 1px solid var(--line); }
+.transport-card .card__head { margin-bottom: 0; }

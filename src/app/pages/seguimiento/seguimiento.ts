@@ -22,6 +22,8 @@ interface Trazado {
   readonly clave: string;
   readonly codigo: string;
   readonly estado: string;
+  readonly origen: string;
+  readonly destino: string;
   readonly desde: Coordenadas;
   readonly hasta: Coordenadas;
 }
@@ -103,14 +105,22 @@ export class Seguimiento {
   });
 
   protected readonly trazados = computed<readonly Trazado[]>(() => {
-    const porClave = new Map(this.puntos().map((p) => [p.clave, p.pos]));
+    const porClave = new Map(this.puntos().map((p) => [p.clave, p]));
     return this.datos
       .entregas()
       .filter((e) => e.estado !== 'Entregado' && e.idAfectado !== null)
       .flatMap((e) => {
-        const desde = porClave.get(`aco-${e.idAcopio}`);
-        const hasta = porClave.get(`afe-${e.idAfectado}`);
-        return desde && hasta ? [{ clave: `ent-${e.id}`, codigo: e.codigo ?? `ENT-${e.id}`, estado: e.estado, desde, hasta }] : [];
+        const origen = porClave.get(`aco-${e.idAcopio}`);
+        const destino = porClave.get(`afe-${e.idAfectado}`);
+        return origen && destino ? [{
+          clave: `ent-${e.id}`,
+          codigo: e.codigo ?? `ENT-${e.id}`,
+          estado: e.estado,
+          origen: origen.nombre || e.origen || 'Zona de acopio',
+          destino: destino.nombre || e.destino || 'Zona afectada',
+          desde: origen.pos,
+          hasta: destino.pos,
+        }] : [];
       });
   });
 
@@ -123,7 +133,7 @@ export class Seguimiento {
         const id = Number(t.clave.slice(4));
         return {
           clave: t.clave, id, tipo: 'ent' as const, nombre: t.codigo, ruta: RUTAS.ent,
-          detalle: `${t.estado}`, pos: { lat: (t.desde.lat + t.hasta.lat) / 2, lng: (t.desde.lng + t.hasta.lng) / 2 },
+          detalle: `${t.origen} → ${t.destino} · ${t.estado}`, pos: { lat: (t.desde.lat + t.hasta.lat) / 2, lng: (t.desde.lng + t.hasta.lng) / 2 },
         };
       });
     return [...base, ...ent];
@@ -219,7 +229,22 @@ export class Seguimiento {
     this.marcadores.clear();
 
     for (const t of trazados) {
-      L.polyline([[t.desde.lat, t.desde.lng], [t.hasta.lat, t.hasta.lng]], { color: '#92400e', weight: 3, dashArray: '8 8', opacity: 0.85 }).addTo(this.capa);
+      // La línea representa el recorrido completo entre el acopio y la zona afectada.
+      L.polyline([[t.desde.lat, t.desde.lng], [t.hasta.lat, t.hasta.lng]], {
+        color: '#007f86',
+        weight: 5,
+        opacity: 0.95,
+        lineCap: 'round',
+        lineJoin: 'round',
+      }).addTo(this.capa);
+
+      // Se distinguen ambos extremos para que el sentido del despacho quede claro.
+      L.circleMarker([t.desde.lat, t.desde.lng], {
+        radius: 8, color: '#ffffff', weight: 2, fillColor: '#0b6f73', fillOpacity: 1,
+      }).bindTooltip(`Origen · ${t.origen}`, { direction: 'top', offset: [0, -7] }).addTo(this.capa);
+      L.circleMarker([t.hasta.lat, t.hasta.lng], {
+        radius: 8, color: '#ffffff', weight: 2, fillColor: '#b4233c', fillOpacity: 1,
+      }).bindTooltip(`Destino · ${t.destino}`, { direction: 'top', offset: [0, -7] }).addTo(this.capa);
     }
 
     for (const p of puntos) {
@@ -235,10 +260,14 @@ export class Seguimiento {
       this.marcadores.set(p.clave, m);
     }
 
-    if (this.primeraVez && puntos.length) {
+    if (this.primeraVez && (puntos.length || trazados.length)) {
       this.primeraVez = false;
-      const lims: LatLngBoundsExpression = puntos.map((p) => [p.pos.lat, p.pos.lng] as [number, number]);
-      this.mapa.fitBounds(lims, { padding: [40, 40], maxZoom: 14 });
+      const posiciones = [
+        ...puntos.map((p) => p.pos),
+        ...trazados.flatMap((t) => [t.desde, t.hasta]),
+      ];
+      const lims: LatLngBoundsExpression = posiciones.map((p) => [p.lat, p.lng] as [number, number]);
+      this.mapa.fitBounds(lims, { padding: [48, 48], maxZoom: 13 });
     }
     const sel = this.seleccionado();
     if (sel) this.abrir(sel);
@@ -267,10 +296,19 @@ export class Seguimiento {
 
   private abrir(clave: string): void {
     const m = this.marcadores.get(clave);
-    if (m && this.mapa) {
+    if (!m || !this.mapa) return;
+
+    const trazado = this.trazados().find((t) => t.clave === clave);
+    if (trazado) {
+      // Al llegar desde una tarjeta de Transporte, encuadra origen, ruta y destino.
+      this.mapa.fitBounds([
+        [trazado.desde.lat, trazado.desde.lng],
+        [trazado.hasta.lat, trazado.hasta.lng],
+      ], { padding: [72, 72], maxZoom: 13, animate: true });
+    } else {
       this.mapa.setView(m.getLatLng(), Math.max(this.mapa.getZoom(), 14));
-      m.openPopup();
     }
+    m.openPopup();
   }
 
   protected ruta(t: TipoPunto): string {
