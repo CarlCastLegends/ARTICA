@@ -10,10 +10,9 @@ import { AuthService } from '../core/auth.service';
     @if (auth.listo() && !auth.puedeEditar()) {
       <p class="notice notice--info" role="note">
         @if (!auth.autenticado()) {
-          Para registrar o modificar datos <a routerLink="/ingresar">inicia sesión</a> con una cuenta autorizada.
-          Si quieres contribuir agregando datos, <a routerLink="/ingresar" [queryParams]="{ modo: 'registro' }">solicita una cuenta como voluntario</a>.
+          Para registrar o modificar datos debes iniciar sesión y contar con el permiso de edición. <a routerLink="/ingresar">Inicia sesión</a> o <a routerLink="/ingresar" [queryParams]="{ modo: 'registro' }">crea una cuenta como voluntario</a>.
         } @else {
-          Tu cuenta aún no tiene permiso para registrar o modificar datos. Solicítalo al administrador.
+          Ya iniciaste sesión, pero tu cuenta todavía no tiene permiso para registrar o modificar datos. Solicítalo al administrador.
         }
       </p>
     }

@@ -1,5 +1,5 @@
 <div class="page page--estrecha">
-  <app-page-header titulo="Ingresar" descripcion="Accede con una cuenta autorizada para registrar o modificar información. Consultar el sistema no requiere cuenta." />
+  <app-page-header titulo="Ingresar" descripcion="Inicia sesión con tu usuario o correo. Las cuentas nuevas pueden ingresar; el permiso para registrar o modificar información se gestiona por separado." />
 
   @if (yaIngreso()) {
     <p class="notice" role="status">Ya iniciaste sesión. <a routerLink="/usuario">Ir a mi cuenta</a></p>
@@ -39,7 +39,7 @@
       @case ('registro') {
         <section class="card stack" aria-labelledby="h-reg">
           <h2 id="h-reg">Crear cuenta</h2>
-          <p class="meta">Tu cuenta quedará pendiente hasta que el administrador la autorice. El permiso para registrar o modificar datos se concede aparte.</p>
+          <p class="meta">Al crear tu cuenta podrás iniciar sesión de inmediato. Para registrar o modificar datos, el administrador debe concederte el permiso de edición.</p>
           <form [formRoot]="fRegistro" class="form-grid">
         <div class="field">
           <label for="g-nombre">Nombre de usuario</label>
